@@ -2,19 +2,26 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { CARI, Ikon, SERU, ikonKategori, slug } from './ikon';
 import type { Tingkat } from './detailLogic';
+import { ambilSesi, hapusSesi, inisial } from './sesi';
 
 export const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 
-type Menu = 'beranda' | 'katalog' | 'lapor' | 'riwayat' | 'moderasi';
+type Menu = 'beranda' | 'katalog' | 'lapor' | 'riwayat' | 'moderasi' | 'klaim';
 const MENU: { key: Menu; label: string; href: string }[] = [
   { key: 'beranda', label: 'Beranda', href: '/' },
   { key: 'katalog', label: 'Katalog', href: '/katalog' },
   { key: 'lapor', label: 'Lapor', href: '/lapor' },
   { key: 'riwayat', label: 'Riwayat', href: '#' },
 ];
+const MENU_ADMIN: typeof MENU = [
+  ...MENU.slice(0, 3),
+  { key: 'moderasi', label: 'Moderasi', href: '/admin' },
+  { key: 'klaim', label: 'Klaim', href: '/admin/klaim' },
+];
 
-export function Kerangka({ aktif, children, inisial = 'RA' }: { aktif?: Menu; children: ReactNode; inisial?: string }) {
-  const menu = aktif === 'moderasi' ? [...MENU.slice(0, 3), { key: 'moderasi' as Menu, label: 'Moderasi', href: '/admin' }] : MENU;
+export function Kerangka({ aktif, children }: { aktif?: Menu; children: ReactNode }) {
+  const sesi = ambilSesi();
+  const menu = sesi?.user.role === 'admin' ? MENU_ADMIN : MENU;
   return (
     <>
       <header className="nav">
@@ -35,9 +42,27 @@ export function Kerangka({ aktif, children, inisial = 'RA' }: { aktif?: Menu; ch
           <a href="/katalog" aria-label="Cari di katalog">
             <Ikon d={CARI} ukuran={16} tebal={2} />
           </a>
-          <span className="avatar" aria-label="Akun">
-            {inisial}
-          </span>
+          {sesi ? (
+            <>
+              <span className="avatar" title={`${sesi.user.nama} (${sesi.user.email})`} aria-label={`Masuk sebagai ${sesi.user.nama}`}>
+                {inisial(sesi.user.nama)}
+              </span>
+              <button
+                type="button"
+                className="tautan"
+                onClick={() => {
+                  hapusSesi();
+                  location.assign('/');
+                }}
+              >
+                Keluar
+              </button>
+            </>
+          ) : (
+            <a className="tautan" href="/masuk">
+              Masuk
+            </a>
+          )}
         </div>
       </header>
       {children}
