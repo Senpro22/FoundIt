@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { BASE, Banner, FotoBarang, Kerangka, pesanGagal } from './bersama';
-import { CENTANG, Ikon, SERU } from './ikon';
+import { ambilSesi, bacaJson, fetchAuth } from './sesi';
+import { CENTANG, GEMBOK, Ikon, SERU } from './ikon';
 import { nomor } from './detailLogic';
 import { waktuRelatif } from './katalogLogic';
 
-const API = BASE + '/api/reports';
+const API = BASE + '/api/admin';
 const PER_HALAMAN = 10;
 
 type Status = 'pending' | 'disetujui' | 'ditolak';
@@ -87,39 +88,44 @@ export default function AdminDashboard() {
   async function muat(f: '' | Status) {
     setGagal(null);
     try {
-      const [a, b] = await Promise.all([fetch(`${API}?status=${f}`), fetch(`${API}/stats`)]);
-      if (!a.ok || !b.ok) throw new Error('Server tidak merespons dengan benar.');
-      setLaporan(await a.json());
-      setStat(await b.json());
+      const [a, b] = await Promise.all([fetchAuth(`${API}/reports?status=${f}`), fetchAuth(`${API}/stats`)]);
+      setLaporan(await bacaJson<Laporan[]>(a));
+      setStat(await bacaJson<Statistik>(b));
     } catch (err) {
       setGagal(pesanGagal(err as Error));
       setLaporan([]);
     }
   }
 
+  const bolehMasuk = ambilSesi()?.user.role === 'admin';
+
   useEffect(() => {
+    if (!bolehMasuk) return;
     setLaporan(null);
     setTampil(PER_HALAMAN);
     setMenolak(null);
     muat(filter);
-  }, [filter]);
+  }, [filter, bolehMasuk]);
 
-  async function ubahStatus(id: number, status: Status, alasan_tolak?: string) {
+  async function ubahStatus(id: number, status: 'disetujui' | 'ditolak', alasan_tolak?: string) {
     setSibuk(id);
     setGagal(null);
     try {
-      const res = await fetch(`${API}/${id}/status`, {
+      const res = await fetchAuth(`${API}/reports/${id}/${status === 'disetujui' ? 'approve' : 'reject'}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, alasan_tolak }),
+        body: JSON.stringify({ alasan_tolak }),
       });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error || `Server menjawab ${res.status}.`);
-      }
+      await bacaJson(res);
       setMenolak(null);
       setAlasan('');
+      // ponytail: backend belum mencocokkan otomatis saat approve, jadi dipicu dari sini. Pindah ke BE kalau sudah ada.
+      const cocok =
+        status === 'disetujui'
+          ? await fetchAuth(`${BASE}/api/matches/compute/${id}`, { method: 'POST' }).then((r) => bacaJson(r)).then(() => null, (e: Error) => pesanGagal(e))
+          : null;
       await muat(filter);
+      if (cocok) setGagal(`Laporan ${nomor(id)} sudah disetujui, tapi pencocokan gagal dijalankan: ${cocok}`);
     } catch (err) {
       setGagal(pesanGagal(err as Error));
     } finally {
@@ -138,8 +144,10 @@ export default function AdminDashboard() {
           : 'Semua laporan sudah ditinjau'
         : `${laporan.length} laporan${filter ? ' ' + LABEL_STATUS[filter].toLowerCase() : ''}`;
 
+  if (!bolehMasuk) return <KhususPetugas />;
+
   return (
-    <Kerangka aktif="moderasi" inisial="PK">
+    <Kerangka aktif="moderasi">
       <main className="paling-lebar admin">
         <div>
           <h1>
@@ -308,6 +316,33 @@ export default function AdminDashboard() {
             )}
           </>
         )}
+      </main>
+    </Kerangka>
+  );
+}
+
+// Belum login -> ke halaman masuk. Login tapi bukan admin -> pesan, bukan redirect berulang.
+export function KhususPetugas() {
+  const sesi = ambilSesi();
+  return (
+    <Kerangka>
+      <main>
+        <div className="kartu kosong">
+          <span className="ikon-bulat">
+            <Ikon d={GEMBOK} ukuran={22} tebal={2} />
+          </span>
+          <h2>Khusus petugas</h2>
+          <p>
+            {sesi
+              ? `Akun ${sesi.user.email} bukan akun petugas. Halaman ini hanya untuk admin dan petugas keamanan.`
+              : 'Masuk dengan akun petugas untuk membuka halaman ini.'}
+          </p>
+          {!sesi && (
+            <a className="tombol utama" href={'/masuk?lanjut=' + encodeURIComponent(location.pathname)}>
+              Masuk
+            </a>
+          )}
+        </div>
       </main>
     </Kerangka>
   );

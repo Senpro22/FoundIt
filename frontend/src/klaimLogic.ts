@@ -83,3 +83,15 @@ export function jawabanVerifikasi(kategori: string, jawaban: [string, string]) {
 export type StatusKlaim = 'menunggu' | 'diterima' | 'ditolak';
 export const statusValid = (s: string | null): s is StatusKlaim => s === 'menunggu' || s === 'diterima' || s === 'ditolak';
 export const nomorKlaim = (id: number) => '#K-' + String(id).padStart(4, '0');
+
+// Kebalikan jawabanVerifikasi(): dipakai halaman admin. Data rusak/bukan JSON -> tampilkan apa adanya.
+export function bacaJawaban(teks: string | null | undefined): { pertanyaan: string; jawaban: string }[] {
+  if (!teks) return [];
+  try {
+    const isi = JSON.parse(teks);
+    if (Array.isArray(isi)) return isi.map((x) => ({ pertanyaan: String(x?.pertanyaan ?? ''), jawaban: String(x?.jawaban ?? '') }));
+  } catch {
+    /* bukan JSON */
+  }
+  return [{ pertanyaan: 'Jawaban', jawaban: teks }];
+}

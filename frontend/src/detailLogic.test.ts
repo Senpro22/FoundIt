@@ -108,3 +108,9 @@ test('idDariPath dan nomor', () => {
   assert.equal(idDariPath('/katalog/0'), null);
   assert.equal(nomor(7), '#FI-00007');
 });
+
+test('tanpa confidence_score, skor diambil dari text_score (hasil compute backend)', () => {
+  const hasil = kecocokanUntuk(hilang, [mt(20, 1, 2, null, { text_score: 78, visual_score: null })], semua);
+  assert.deepEqual(hasil.map((h) => [h.lawan.id, h.skor, h.foto]), [[2, 78, null]]);
+  assert.equal(kecocokanUntuk(hilang, [mt(21, 1, 2, null, { text_score: null })], semua).length, 0);
+});

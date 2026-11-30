@@ -348,15 +348,15 @@ export default function DetailLaporan() {
     setGagalCocok(null);
     setSemua(null);
     setMatches(null);
-    // Belum ada GET /api/reports/:id dan filter matches per laporan, jadi ambil semua lalu saring di sini.
+    // Belum ada GET /api/reports/:id, jadi laporan diambil semua lalu dicari di sini. Match sudah per laporan.
     ambil<LaporanDetail[]>(`${BASE}/api/reports`, ctrl.signal)
       .then(setSemua)
       .catch((err: Error) => err.name !== 'AbortError' && setGagal(pesanGagal(err)));
-    ambil<Match[]>(`${BASE}/api/matches`, ctrl.signal)
+    (id === null ? Promise.resolve([]) : ambil<Match[]>(`${BASE}/api/matches/report/${id}`, ctrl.signal))
       .then(setMatches)
       .catch((err: Error) => err.name !== 'AbortError' && setGagalCocok(pesanGagal(err)));
     return () => ctrl.abort();
-  }, [muatUlang]);
+  }, [muatUlang, id]);
 
   const l = useMemo(() => semua?.find((x) => x.id === id) ?? null, [semua, id]);
   const daftar = useMemo(() => (l && semua && matches ? kecocokanUntuk(l, matches, semua) : null), [l, semua, matches]);
