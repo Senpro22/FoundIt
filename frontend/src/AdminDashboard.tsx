@@ -119,7 +119,13 @@ export default function AdminDashboard() {
       await bacaJson(res);
       setMenolak(null);
       setAlasan('');
+      // ponytail: backend belum mencocokkan otomatis saat approve, jadi dipicu dari sini. Pindah ke BE kalau sudah ada.
+      const cocok =
+        status === 'disetujui'
+          ? await fetchAuth(`${BASE}/api/matches/compute/${id}`, { method: 'POST' }).then((r) => bacaJson(r)).then(() => null, (e: Error) => pesanGagal(e))
+          : null;
       await muat(filter);
+      if (cocok) setGagal(`Laporan ${nomor(id)} sudah disetujui, tapi pencocokan gagal dijalankan: ${cocok}`);
     } catch (err) {
       setGagal(pesanGagal(err as Error));
     } finally {
