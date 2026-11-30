@@ -63,7 +63,8 @@ export function kecocokanUntuk(laporan: Laporan, matches: Match[], semua: Lapora
     if (m[kolomSaya] !== laporan.id || m.status === 'ditolak') continue;
     const lawan = byId.get(m[kolomLawan]);
     if (!lawan || lawan.tipe === laporan.tipe || lawan.status !== 'disetujui') continue;
-    const skor = persen(m.confidence_score);
+    // Selama AI belum tersambung, backend baru mengisi text_score; pakai itu sebagai skor.
+    const skor = persen(m.confidence_score ?? m.text_score);
     if (skor == null || skor < AMBANG_TAMPIL) continue;
     const lama = terbaik.get(lawan.id);
     if (lama && lama.skor >= skor) continue;
