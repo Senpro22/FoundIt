@@ -64,8 +64,8 @@ main.admin{gap:28px}
   .admin .kpi{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .admin .kartu.angka{padding:16px}
   .kepala-antrean{display:block}
-  .filter-status{display:flex;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
-  .filter-status button{flex:none}
+  .filter-status{margin-bottom:12px}
+  .filter-status button{padding:6px 4px}
   .kartu-moderasi{gap:12px;padding:14px}
   .kartu-moderasi .foto{width:64px;height:64px}
   .baris-judul{flex-wrap:wrap}
