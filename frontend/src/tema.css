@@ -212,5 +212,7 @@ a.baris:hover,button.baris:hover{background:#fafafa}
   .aksi{flex-direction:column-reverse;align-items:stretch}
   .aksi .tombol.netral{border:0;background:none;color:var(--warna-aksen-teks)}
   .aksi .catatan{margin:0;text-align:center}
+  .baris .nilai{white-space:normal}
+  .teks-item b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 }
 main.masuk{max-width:480px}
