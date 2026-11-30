@@ -46,4 +46,8 @@ legend.grup-judul label{cursor:inherit}
   .dropzone{min-height:176px}
   .baris .label{flex-shrink:1}
   .sukses{padding:28px 20px}
+  .berkas{display:grid;grid-template-columns:auto auto 1fr;column-gap:4px;row-gap:6px}
+  .berkas img{grid-row:span 2;margin-right:12px}
+  .berkas .nama-berkas{grid-column:2 / -1}
+  .berkas .tombol{justify-self:start}
 }
