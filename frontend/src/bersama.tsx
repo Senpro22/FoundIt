@@ -11,7 +11,6 @@ const MENU: { key: Menu; label: string; href: string }[] = [
   { key: 'beranda', label: 'Beranda', href: '/' },
   { key: 'katalog', label: 'Katalog', href: '/katalog' },
   { key: 'lapor', label: 'Lapor', href: '/lapor' },
-  { key: 'riwayat', label: 'Riwayat', href: '#' },
 ];
 const MENU_ADMIN: typeof MENU = [
   ...MENU.slice(0, 3),
@@ -68,11 +67,6 @@ export function Kerangka({ aktif, children }: { aktif?: Menu; children: ReactNod
       {children}
       <footer className="footer">
         <span>Hak cipta © 2026 FoundIt · Kelompok 22 DTETI FT UGM</span>
-        <nav aria-label="Tautan footer">
-          <a href="#">Kebijakan Privasi</a>
-          <a href="#">Bantuan</a>
-          <a href="#">Kontak Petugas</a>
-        </nav>
       </footer>
     </>
   );

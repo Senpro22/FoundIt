@@ -584,11 +584,11 @@ export default function KlaimKepemilikan() {
   }
 
   const kembali = klaim
-    ? { href: '#', teks: 'Riwayat laporan' }
+    ? { href: klaim.found_report_id ? `/katalog/${klaim.found_report_id}` : '/katalog', teks: 'Detail barang' }
     : { href: k ? `/katalog/${k.hilang?.id ?? k.temuan.id}` : '/katalog', teks: k?.hilang ? 'Hasil matching' : 'Detail barang' };
 
   return (
-    <Kerangka aktif="riwayat">
+    <Kerangka aktif="katalog">
       <main className="lebar klaim">
         <a className="kembali" href={kembali.href}>
           <Ikon d={PANAH_KIRI} ukuran={15} tebal={2} />
