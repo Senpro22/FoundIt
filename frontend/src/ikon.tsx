@@ -35,6 +35,8 @@ export const TANYA = 'M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 16.5v.
 export const PAYUNG = 'M3 12a9 9 0 0 1 18 0zM12 12v6.5a2 2 0 0 1-4 0M12 3v-.5';
 export const LOKASI_SAYA = 'M12 2v3M12 19v3M2 12h3M19 12h3M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10';
 export const KURANG = 'M5 12h14';
+export const RUMAH = 'M4 11l8-7 8 7M6 9.5V20h4.5v-5.5h3V20H18V9.5';
+export const GRID = 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
 export const KTM = 'M3 6h18v12H3zM7 10.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M6 15c.5-1.2 1.4-1.8 2.5-1.8s2 .6 2.5 1.8M13.5 10h4.5M13.5 13h3';
 
 export function Ikon({ d, ukuran = 16, tebal = 1.9 }: { d: string; ukuran?: number; tebal?: number }) {

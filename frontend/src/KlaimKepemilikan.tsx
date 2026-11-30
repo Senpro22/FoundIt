@@ -10,14 +10,13 @@ import {
   nomorKlaim,
   pertanyaanUntuk,
   ringkasError,
-  statusValid,
   validateKlaim,
   validateKtm,
   type ErrorKlaim,
   type FieldKlaim,
   type StatusKlaim,
 } from './klaimLogic';
-import { MODE_DUMMY, ambilKlaim, kirimKlaim, type Klaim } from './klaimApi';
+import { ambilKlaim, kirimKlaim, type Klaim } from './klaimApi';
 import { BASE, Banner, Cincin, FotoBarang, Kerangka, PesanError, pesanGagal } from './bersama';
 import { CENTANG, GEMBOK, Ikon, JAM, KTM, PANAH_KIRI, SERU, SILANG, TAMBAH, UNGGAH } from './ikon';
 
@@ -529,13 +528,12 @@ async function ambil<T>(url: string): Promise<T> {
 }
 
 // /klaim?match=ID atau /klaim?temuan=ID  -> form
-// /klaim/ID                              -> status (di mode dummy, ?status=diterima|ditolak untuk melihat status lain)
+// /klaim/ID                              -> status
 export default function KlaimKepemilikan() {
   const q = new URLSearchParams(location.search);
   const idKlaim = Number(/^\/klaim\/(\d+)\/?$/.exec(location.pathname)?.[1] ?? NaN);
   const matchId = Number(q.get('match') ?? NaN);
   const temuanId = Number(q.get('temuan') ?? NaN);
-  const statusContoh = q.get('status');
 
   const [k, setK] = useState<Konteks | null>(null);
   const [klaim, setKlaim] = useState<Klaim | null>(null);
@@ -550,7 +548,7 @@ export default function KlaimKepemilikan() {
     (async () => {
       try {
         if (idKlaim > 0) {
-          const kl = await ambilKlaim(idKlaim, statusValid(statusContoh) ? statusContoh : 'menunggu');
+          const kl = await ambilKlaim(idKlaim);
           if (!batal) setKlaim(kl);
           return;
         }
@@ -573,7 +571,7 @@ export default function KlaimKepemilikan() {
     return () => {
       batal = true;
     };
-  }, [idKlaim, matchId, temuanId, statusContoh, muatUlang]);
+  }, [idKlaim, matchId, temuanId, muatUlang]);
 
   useEffect(() => {
     document.title = klaim ? 'Status klaim — FoundIt' : 'Ajukan klaim — FoundIt';
@@ -586,17 +584,16 @@ export default function KlaimKepemilikan() {
   }
 
   const kembali = klaim
-    ? { href: '#', teks: 'Riwayat laporan' }
+    ? { href: klaim.found_report_id ? `/katalog/${klaim.found_report_id}` : '/katalog', teks: 'Detail barang' }
     : { href: k ? `/katalog/${k.hilang?.id ?? k.temuan.id}` : '/katalog', teks: k?.hilang ? 'Hasil matching' : 'Detail barang' };
 
   return (
-    <Kerangka aktif="riwayat">
+    <Kerangka aktif="katalog">
       <main className="lebar klaim">
         <a className="kembali" href={kembali.href}>
           <Ikon d={PANAH_KIRI} ukuran={15} tebal={2} />
           {kembali.teks}
         </a>
-        {MODE_DUMMY && <p className="grup-catatan catatan-dummy">Mode contoh: klaim belum tersimpan ke server sampai endpoint klaim (Issue #13) selesai.</p>}
 
         {memuat ? (
           <div className="dua-kolom" aria-busy="true" aria-label="Memuat">

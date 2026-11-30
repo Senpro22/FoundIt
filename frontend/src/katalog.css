@@ -62,7 +62,7 @@ main.katalog{gap:20px}
   .sidebar .daftar-pilih .baris{white-space:nowrap}
 }
 @media (max-width:640px){
-  .kepala-katalog .tombol{position:fixed;left:16px;right:16px;bottom:16px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  .kepala-katalog .tombol{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.18)}
   main.katalog{padding-bottom:96px}
   .alat .segmented{flex:1 1 100%}
   .pil-pilih{flex:1}

@@ -178,8 +178,8 @@ export default function LaporBarang() {
               >
                 Buat Laporan Lain
               </button>
-              <a className="tombol utama" href="#">
-                Lihat Riwayat Laporan
+              <a className="tombol utama" href="/">
+                Ke Beranda
               </a>
             </div>
           </section>

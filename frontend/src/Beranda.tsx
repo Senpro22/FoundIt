@@ -82,7 +82,7 @@ export default function Beranda() {
         <section className="bagian" aria-labelledby="judul-pos">
           <div className="kepala-bagian">
             <h2 id="judul-pos">Pos Satpam FT</h2>
-            <a className="tautan" href="#">
+            <a className="tautan" href="https://www.google.com/maps/search/?api=1&query=Gedung+SGLC+UGM" target="_blank" rel="noreferrer">
               Petunjuk Arah <Ikon d={CHEVRON} ukuran={13} tebal={2.2} />
             </a>
           </div>
