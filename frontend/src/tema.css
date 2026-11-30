@@ -36,6 +36,7 @@ h1,h2,h3,p{margin:0}
 .menu a[aria-current]{color:var(--warna-teks);font-weight:600}
 .nav-kanan{justify-self:end;display:flex;align-items:center;gap:20px;color:var(--warna-teks)}
 .nav-kanan a{color:inherit;display:grid;place-items:center}
+.tab-bar{display:none}
 .avatar{width:28px;height:28px;border-radius:50%;background:var(--warna-permukaan-2);color:var(--warna-teks-2);font-size:11px;font-weight:600;display:grid;place-items:center}
 
 /* footer */
@@ -201,6 +202,12 @@ a.baris:hover,button.baris:hover{background:#fafafa}
 @media (max-width:640px){
   .nav{grid-template-columns:1fr auto;padding:0 16px}
   .menu{display:none}
+  .tab-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+    background:rgba(255,255,255,.92);backdrop-filter:saturate(180%) blur(20px);border-top:1px solid var(--warna-garis)}
+  .tab-bar a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;font-size:10px;font-weight:500;
+    color:var(--warna-teks-3);text-decoration:none}
+  .tab-bar a[aria-current="page"]{color:var(--warna-aksen-teks)}
+  body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   main{padding:20px 16px 48px;gap:24px}
   .segmented{display:flex;align-self:stretch}
   .segmented button{flex:1;min-width:0}

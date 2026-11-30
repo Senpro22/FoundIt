@@ -1,21 +1,21 @@
 // Potongan UI yang dipakai semua halaman: nav, footer, foto barang, cincin skor, pesan error.
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { CARI, Ikon, SERU, ikonKategori, slug } from './ikon';
+import { CARI, CENTANG, GRID, Ikon, KTM, RUMAH, SERU, TAMBAH, ikonKategori, slug } from './ikon';
 import type { Tingkat } from './detailLogic';
 import { ambilSesi, hapusSesi, inisial } from './sesi';
 
 export const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 
 type Menu = 'beranda' | 'katalog' | 'lapor' | 'riwayat' | 'moderasi' | 'klaim';
-const MENU: { key: Menu; label: string; href: string }[] = [
-  { key: 'beranda', label: 'Beranda', href: '/' },
-  { key: 'katalog', label: 'Katalog', href: '/katalog' },
-  { key: 'lapor', label: 'Lapor', href: '/lapor' },
+const MENU: { key: Menu; label: string; href: string; ikon: string }[] = [
+  { key: 'beranda', label: 'Beranda', href: '/', ikon: RUMAH },
+  { key: 'katalog', label: 'Katalog', href: '/katalog', ikon: GRID },
+  { key: 'lapor', label: 'Lapor', href: '/lapor', ikon: TAMBAH },
 ];
 const MENU_ADMIN: typeof MENU = [
-  ...MENU.slice(0, 3),
-  { key: 'moderasi', label: 'Moderasi', href: '/admin' },
-  { key: 'klaim', label: 'Klaim', href: '/admin/klaim' },
+  ...MENU,
+  { key: 'moderasi', label: 'Moderasi', href: '/admin', ikon: CENTANG },
+  { key: 'klaim', label: 'Klaim', href: '/admin/klaim', ikon: KTM },
 ];
 
 export function Kerangka({ aktif, children }: { aktif?: Menu; children: ReactNode }) {
@@ -65,6 +65,14 @@ export function Kerangka({ aktif, children }: { aktif?: Menu; children: ReactNod
         </div>
       </header>
       {children}
+      <nav className="tab-bar" aria-label="Menu utama">
+        {menu.map((m) => (
+          <a key={m.key} href={m.href} aria-current={aktif === m.key ? 'page' : undefined}>
+            <Ikon d={m.ikon} ukuran={22} tebal={1.8} />
+            {m.label}
+          </a>
+        ))}
+      </nav>
       <footer className="footer">
         <span>Hak cipta © 2026 FoundIt · Kelompok 22 DTETI FT UGM</span>
       </footer>
