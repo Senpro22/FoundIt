@@ -1,17 +1,18 @@
-// Peta ilustrasi di Beranda. Hiasan saja (data statis), tapi bisa digeser, di-zoom, dan pin-nya bisa dipilih.
+// Peta ilustrasi di Beranda. Hiasan saja: data contoh statis, tanpa lokasi atau jarak asli.
+// Tetap bisa digeser, di-zoom, dan pin-nya bisa dipilih supaya terasa hidup.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { CARI, CHEVRON, IKON, Ikon, KURANG, LOKASI_SAYA, PAYUNG, TAMBAH } from './ikon';
 
 type Status = 'ditemukan' | 'hilang' | 'diklaim';
-type Barang = { id: string; nama: string; ikon: string; status: Status; jarak: string; waktu: string; x: number; y: number; besar?: boolean };
+type Barang = { id: string; nama: string; ikon: string; warna: string; foto: string; status: Status; gedung: string; waktu: string; x: number; y: number; besar?: boolean };
 
 // x, y = titik tengah pin dalam koordinat desain Figma (panel peta 800×600).
 const BARANG: Barang[] = [
-  { id: 'dompet', nama: 'Dompet kulit coklat', ikon: IKON['Dompet & Kartu'], status: 'ditemukan', jarak: '120 m', waktu: '2 jam lalu', x: 360, y: 262, besar: true },
-  { id: 'iphone', nama: 'iPhone 13 biru', ikon: IKON.Elektronik, status: 'ditemukan', jarak: '350 m', waktu: '5 jam lalu', x: 182, y: 172 },
-  { id: 'payung', nama: 'Payung lipat hitam', ikon: PAYUNG, status: 'hilang', jarak: '600 m', waktu: 'kemarin', x: 632, y: 272 },
-  { id: 'kunci', nama: 'Kunci motor', ikon: IKON.Kunci, status: 'ditemukan', jarak: '800 m', waktu: 'kemarin', x: 322, y: 502 },
-  { id: 'ktm', nama: 'KTM a.n. Sari P.', ikon: IKON.Dokumen, status: 'diklaim', jarak: '950 m', waktu: '2 hari lalu', x: 782, y: 192 },
+  { id: 'dompet', warna: 'dompet', foto: '/contoh/dompet.webp', nama: 'Dompet kulit coklat', ikon: IKON['Dompet & Kartu'], status: 'ditemukan', gedung: 'Perpustakaan Pusat', waktu: '2 jam lalu', x: 360, y: 262, besar: true },
+  { id: 'iphone', warna: 'elektronik', foto: '/contoh/iphone.webp', nama: 'iPhone 13 biru', ikon: IKON.Elektronik, status: 'ditemukan', gedung: 'Kantin Fakultas Teknik', waktu: '5 jam lalu', x: 182, y: 172 },
+  { id: 'payung', warna: 'lainnya', foto: '/contoh/payung.webp', nama: 'Payung lipat hitam', ikon: PAYUNG, status: 'hilang', gedung: 'Gedung Kuliah Umum', waktu: 'kemarin', x: 632, y: 272 },
+  { id: 'kunci', warna: 'kunci', foto: '/contoh/kunci.webp', nama: 'Kunci motor', ikon: IKON.Kunci, status: 'ditemukan', gedung: 'Masjid Kampus', waktu: 'kemarin', x: 322, y: 502 },
+  { id: 'ktm', warna: 'dokumen', foto: '/contoh/ktm.webp', nama: 'KTM a.n. Sari P.', ikon: IKON.Dokumen, status: 'diklaim', gedung: 'Perpustakaan Fakultas Teknik', waktu: '2 hari lalu', x: 782, y: 192 },
 ];
 const LABEL: Record<Status, string> = { ditemukan: 'Ditemukan', hilang: 'Dilaporkan hilang', diklaim: 'Sedang diklaim' };
 const SAYA = { x: 460, y: 340 };
@@ -58,7 +59,9 @@ export default function PetaHiasan() {
     };
     ukur();
     // Awalnya tengah panel = tengah desain (400, 300); di layar 800×600 hasilnya sama persis dengan Figma.
-    pusatkan(400, 300, 1);
+    // Di layar sempit pusatkan ke pin terpilih supaya callout-nya tidak terpotong.
+    const awal = el.clientWidth < 600 ? BARANG[0] : { x: 400, y: 300 };
+    pusatkan(awal.x, awal.y, 1);
     const ro = new ResizeObserver(ukur);
     ro.observe(el);
     return () => ro.disconnect();
@@ -128,18 +131,18 @@ export default function PetaHiasan() {
             </button>
           ))}
         </div>
-        <p className="sekitar">Di sekitar Perpustakaan Pusat</p>
+        <p className="sekitar">Contoh temuan di kampus</p>
         <ul className="grup-isi daftar-peta">
           {daftar.map((b) => (
             <li key={b.id}>
               <button type="button" className="baris" aria-pressed={b.id === pilih} onClick={() => pilihBarang(b)}>
-                <span className="thumb">
-                  <Ikon d={b.ikon} ukuran={22} tebal={1.6} />
+                <span className={`thumb foto g-${b.warna}`}>
+                  <Ikon d={b.ikon} ukuran={20} tebal={1.6} />
                 </span>
                 <span className="teks-item">
                   <b>{b.nama}</b>
                   <span>
-                    {b.jarak} · {b.waktu}
+                    {b.gedung} · {b.waktu}
                   </span>
                 </span>
                 <span className={`titik-status ${b.status}`} aria-label={LABEL[b.status]} role="img" />
@@ -199,7 +202,7 @@ export default function PetaHiasan() {
                   type="button"
                   className={`pin ${b.status}${b.besar ? ' besar' : ''}${b.id === pilih ? ' aktif' : ''}${tampil ? '' : ' redup'}`}
                   style={{ left: b.x, top: b.y }}
-                  aria-label={`${b.nama}, ${LABEL[b.status].toLowerCase()}, ${b.jarak}`}
+                  aria-label={`${b.nama}, ${LABEL[b.status].toLowerCase()}, ${b.gedung}`}
                   aria-pressed={b.id === pilih}
                   tabIndex={tampil ? 0 : -1}
                   onClick={() => pilihBarang(b)}
@@ -211,13 +214,11 @@ export default function PetaHiasan() {
 
             {dipilih && (
               <a className="callout" href="/katalog" style={{ left: dipilih.x, top: dipilih.y - (dipilih.besar ? 38 : 30) }}>
-                <span className="thumb">
-                  <Ikon d={dipilih.ikon} ukuran={20} tebal={1.6} />
-                </span>
+                <img className="thumb" src={dipilih.foto} alt="" />
                 <span>
                   <b>{dipilih.nama}</b>
                   <span>
-                    {LABEL[dipilih.status]} · {dipilih.jarak}
+                    {LABEL[dipilih.status]}
                   </span>
                 </span>
               </a>
