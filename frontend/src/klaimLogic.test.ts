@@ -1,7 +1,7 @@
 // Jalankan: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { jawabanVerifikasi, nomorKlaim, pertanyaanUntuk, ringkasError, statusValid, validateKlaim, type NilaiKlaim } from './klaimLogic.ts';
+import { bacaJawaban, jawabanVerifikasi, nomorKlaim, pertanyaanUntuk, ringkasError, statusValid, validateKlaim, type NilaiKlaim } from './klaimLogic.ts';
 
 const ktm = { name: 'ktm-raka.jpg', size: 1_100_000 };
 const lengkap: NilaiKlaim = { ktm, jawaban: ['KTM, ATM BNI', 'Tulisan RK di lipatan'], bukti: [], setuju: true };
@@ -50,4 +50,13 @@ test('statusValid dan nomorKlaim', () => {
   assert.equal(statusValid('dibatalkan'), false);
   assert.equal(statusValid(null), false);
   assert.equal(nomorKlaim(12), '#K-0012');
+});
+
+test('bacaJawaban kebalikan jawabanVerifikasi, tahan data rusak', () => {
+  const json = jawabanVerifikasi('Dompet & Kartu', ['KTM', ' RK ']);
+  const hasil = bacaJawaban(json);
+  assert.equal(hasil.length, 2);
+  assert.deepEqual(hasil.map((h) => h.jawaban), ['KTM', 'RK']);
+  assert.deepEqual(bacaJawaban('teks biasa'), [{ pertanyaan: 'Jawaban', jawaban: 'teks biasa' }]);
+  assert.deepEqual(bacaJawaban(null), []);
 });
