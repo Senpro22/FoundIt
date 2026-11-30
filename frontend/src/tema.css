@@ -160,7 +160,7 @@ a.baris:hover,button.baris:hover{background:#fafafa}
 
 /* cincin skor */
 .cincin{--p:0;--c:var(--warna-teks-3);--s:42px;flex:none;width:var(--s);height:var(--s);border-radius:50%;display:grid;place-items:center;
-  background:conic-gradient(var(--c) calc(var(--p)*1%),#e5e5ea 0);font-size:calc(var(--s)*.24);font-weight:700;font-variant-numeric:tabular-nums}
+  background:conic-gradient(var(--c) calc(var(--p)*1%),#e8e8ed 0);font-size:calc(var(--s)*.24);font-weight:700;font-variant-numeric:tabular-nums}
 .cincin::before{content:"";grid-area:1/1;width:calc(100% - var(--t,4px)*2);height:calc(100% - var(--t,4px)*2);border-radius:50%;background:#fff}
 .cincin span{grid-area:1/1;position:relative}
 .cincin.tinggi{--c:var(--warna-temuan)}.cincin.sedang{--c:var(--warna-pending)}.cincin.rendah{--c:var(--warna-teks-3)}
@@ -212,5 +212,7 @@ a.baris:hover,button.baris:hover{background:#fafafa}
   .aksi{flex-direction:column-reverse;align-items:stretch}
   .aksi .tombol.netral{border:0;background:none;color:var(--warna-aksen-teks)}
   .aksi .catatan{margin:0;text-align:center}
+  .baris .nilai{white-space:normal}
+  .teks-item b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 }
 main.masuk{max-width:480px}

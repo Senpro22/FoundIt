@@ -113,7 +113,7 @@ function Bandingkan({ saya, k, tolak }: { saya: LaporanDetail; k: Kecocokan; tol
         <Cincin skor={k.skor} tingkat={k.tingkat} ukuran={68} tebal={5} />
         <figure>
           <FotoBarang l={k.lawan} alt={`Foto temuan ${nomor(k.lawan.id)}`} />
-          <figcaption>Foto temuan {nomor(k.lawan.id)}</figcaption>
+          <figcaption>Foto temuan</figcaption>
         </figure>
       </div>
       <div className="grup">

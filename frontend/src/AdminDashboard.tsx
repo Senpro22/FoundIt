@@ -33,7 +33,7 @@ type Statistik = {
 };
 
 const FILTER = [
-  { key: 'pending', label: 'Menunggu moderasi' },
+  { key: 'pending', label: 'Menunggu moderasi', pendek: 'Menunggu' },
   { key: 'disetujui', label: 'Disetujui' },
   { key: 'ditolak', label: 'Ditolak' },
   { key: '', label: 'Semua' },
@@ -186,7 +186,14 @@ export default function AdminDashboard() {
           <div className="segmented filter-status" role="tablist" aria-label="Filter status laporan">
             {FILTER.map((f) => (
               <button key={f.key} type="button" role="tab" aria-selected={filter === f.key} onClick={() => setFilter(f.key)}>
-                {f.label}
+                {'pendek' in f ? (
+                  <>
+                    <span className="hanya-lebar">{f.label}</span>
+                    <span className="hanya-sempit">{f.pendek}</span>
+                  </>
+                ) : (
+                  f.label
+                )}
               </button>
             ))}
           </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { BASE, Kerangka } from './bersama';
+import { BASE, FotoBarang, Kerangka } from './bersama';
 import PetaHiasan from './PetaHiasan';
-import { CENTANG, CHEVRON, IKON, Ikon, JAM, PIN, TANYA, ikonKategori } from './ikon';
+import { CENTANG, CHEVRON, IKON, Ikon, JAM, PIN, TANYA } from './ikon';
 import { judulKartu, waktuRelatif, type Laporan } from './katalogLogic';
 
 const POS = [
@@ -65,9 +65,7 @@ export default function Beranda() {
               {terbaru.map((l) => (
                 <li key={l.id}>
                   <a className="kartu-mini" href={`/katalog/${l.id}`}>
-                    <span className="ikon-mini">
-                      <Ikon d={ikonKategori(l.kategori)} ukuran={16} tebal={1.6} />
-                    </span>
+                    <FotoBarang l={l} className="foto-mini" />
                     <span className={`lencana-status ${l.tipe}`} aria-label={l.tipe === 'hilang' ? 'Barang hilang' : 'Ditemukan'}>
                       {l.tipe === 'hilang' ? '?' : <Ikon d={CENTANG} ukuran={11} tebal={3} />}
                     </span>
