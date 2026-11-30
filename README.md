@@ -20,6 +20,8 @@ Frontend (React + Vite):
 cd frontend && npm install && npm run dev       # halaman di http://localhost:5173
 ```
 
+Data contoh untuk demo (13 laporan bergambar + akun demo): `cd backend && node scripts/seed.js`. Detail di `backend/seed/README.md`.
+
 Kalau API jalan di host/port lain, buat `frontend/.env` berisi `VITE_API_URL=http://host:port`.
 Perintah lain di frontend: `npm test` (validasi form), `npm run build` (build produksi ke `dist/`).
 
