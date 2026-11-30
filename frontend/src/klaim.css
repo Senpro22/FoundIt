@@ -2,7 +2,6 @@
 main.klaim{gap:24px}
 .kolom-form{display:flex;flex-direction:column;gap:28px;min-width:0}
 .form-klaim.mengirim .grup-isi{opacity:.6}
-.catatan-dummy{padding:0;margin-top:-12px}
 .isian-panjang + .isian-panjang{border-top:1px solid var(--warna-garis);margin-left:16px;padding-left:0}
 .tambah-bukti{color:var(--warna-aksen-teks)}
 .nama-bukti{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

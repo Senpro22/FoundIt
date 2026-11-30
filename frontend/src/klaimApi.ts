@@ -1,20 +1,8 @@
-// Akses API klaim. Endpoint klaim (Issue #13) masih dikerjakan backend, jadi untuk sementara
-// MODE_DUMMY = true: kirimKlaim/ambilKlaim tidak memanggil server. Setelah endpoint siap,
-// ubah ke false dan pastikan bentuk request/response di bawah sama dengan backend.
-//
-// Usulan kontrak (mengikuti tabel claims di ERD):
-//   POST /api/claims   multipart/form-data
-//     match_id            number   (claims.match_id)
-//     ktm                 file     (disimpan ke claims.bukti_kepemilikan_url)
-//     bukti[]             file     opsional, maks 3
-//     jawaban_verifikasi  string   JSON [{ pertanyaan, jawaban }]
-//   -> 201 { id, match_id, status: 'menunggu', createdAt }
-//   GET  /api/claims/:id
-//   -> 200 { id, match_id, status: 'menunggu' | 'diterima' | 'ditolak', alasan_tolak?, kode_serah_terima?,
-//            lokasi_pengambilan?, createdAt, updatedAt }
+// Akses API klaim (backend/routes/claims.js).
+//   POST /api/claims      multipart: found_report_id, match_id?, ktm, bukti[], jawaban_verifikasi, setuju
+//                         -> 201 Klaim + access_token (disimpan di sessionStorage untuk melihat status)
+//   GET  /api/claims/:id  header x-claim-token -> Klaim
 import type { StatusKlaim } from './klaimLogic.ts';
-
-export const MODE_DUMMY = false;
 
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 
@@ -39,25 +27,10 @@ export type KirimKlaim = {
   jawabanVerifikasi: string;
 };
 
-const tunggu = (ms: number) =>
-  new Promise((r) => setTimeout(r, ms));
-
 const tokenKey = (id: number) => `foundit_claim_token_${id}`;
 
 // POST: Mengirim pengajuan klaim
 export async function kirimKlaim(data: KirimKlaim): Promise<Klaim> {
-  if (MODE_DUMMY) {
-    await tunggu(900);
-
-    return {
-      id: 12,
-      match_id: data.matchId,
-      found_report_id: data.temuanId,
-      status: 'menunggu',
-      createdAt: new Date().toISOString(),
-    };
-  }
-
   // Validasi ID barang temuan
   if (!Number.isInteger(data.temuanId) || data.temuanId <= 0) {
     throw new Error('ID barang temuan tidak valid.');
@@ -113,48 +86,7 @@ export async function kirimKlaim(data: KirimKlaim): Promise<Klaim> {
 }
 
 // GET: Mengambil status klaim
-export async function ambilKlaim(
-  id: number,
-  statusContoh: StatusKlaim = 'menunggu'
-): Promise<Klaim> {
-  if (MODE_DUMMY) {
-    await tunggu(300);
-
-    const dibuat = '2026-10-09T07:20:00.000Z';
-    const diputus = '2026-10-10T02:05:00.000Z';
-
-    if (statusContoh === 'diterima') {
-      return {
-        id,
-        match_id: null,
-        status: 'diterima',
-        kode_serah_terima: 'K-' + String(id).padStart(4, '0'),
-        lokasi_pengambilan: 'Pos Satpam Perpustakaan Pusat',
-        createdAt: dibuat,
-        updatedAt: diputus,
-      };
-    }
-
-    if (statusContoh === 'ditolak') {
-      return {
-        id,
-        match_id: null,
-        status: 'ditolak',
-        alasan_tolak:
-          'Ciri di bagian dalam barang tidak sesuai dengan barang yang ditemukan.',
-        createdAt: dibuat,
-        updatedAt: diputus,
-      };
-    }
-
-    return {
-      id,
-      match_id: null,
-      status: 'menunggu',
-      createdAt: dibuat,
-    };
-  }
-
+export async function ambilKlaim(id: number): Promise<Klaim> {
   const token = sessionStorage.getItem(tokenKey(id));
 
   const headers: Record<string, string> = {};
