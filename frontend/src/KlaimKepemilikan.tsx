@@ -440,11 +440,11 @@ function StatusKlaimView({ klaim, k }: { klaim: Klaim; k: Konteks | null }) {
                 </div>
                 <dl className="grup-isi bergaris">
                   <div className="baris">
-                    <dt className="label">Lokasi pengambilan</dt>
+                    <dt className="label">Lokasi</dt>
                     <dd className="nilai">{klaim.lokasi_pengambilan ?? 'Hubungi petugas keamanan'}</dd>
                   </div>
                   <div className="baris">
-                    <dt className="label">Jam layanan pos</dt>
+                    <dt className="label">Jam layanan</dt>
                     <dd className="nilai">Senin–Sabtu, 07.00–21.00</dd>
                   </div>
                   <div className="baris">
