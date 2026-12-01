@@ -42,7 +42,7 @@ Respons 200:
 {"similarity": 0.4688}
 ```
 Catatan: foto benda yang sama dengan latar berbeda bisa bernilai rendah.
-File yang bukan gambar saat ini menyebabkan error 500 (batasan yang diketahui).
+File yang bukan gambar atau kosong: 400. Field hilang: 422.
 
 ## POST /api/match/confidence
 Body JSON (`cv_score` opsional, nilai 0 sampai 1):
@@ -77,6 +77,21 @@ File bukan gambar: 400. Field hilang: 422.
 Alur visual untuk Backend: jika kedua laporan punya foto, panggil endpoint ini
 (bukan /api/cv/similarity, yang memakai hash dan kurang akurat), simpan ke `visual_score`.
 
+## Threshold (hasil kalibrasi)
+
+Berlaku untuk skor visual dari `/api/clip/similarity`. Detail: `kalibrasi/hasil.md`
+(54 benda, 2916 pasangan).
+
+| Skor visual | Arti |
+|---|---|
+| >= 0.87 | Kandidat kuat |
+| 0.83 sampai 0.87 | Kandidat mungkin, perlu verifikasi pemilik |
+| < 0.83 | Tidak ditampilkan |
+
+Angka di atas hanya untuk skor visual. `confidence_score` gabungan belum
+dikalibrasi. Usulan sementara untuk backend (perlu dicek ulang dengan data nyata):
+notifikasi mulai 0.6, daftar kandidat mulai 0.4.
+
 ## Port
 | Service | Port |
 |---|---|
@@ -86,6 +101,4 @@ Alur visual untuk Backend: jika kedua laporan punya foto, panggil endpoint ini
 
 ## Batasan yang diketahui
 - /api/cv/similarity memakai hash (AUC sekitar 0.5); gunakan /api/clip/similarity untuk skor visual
-- Skor lokasi, waktu, dan kategori belum dihitung di AI service.
-- Penanganan gambar rusak belum ada (500).
-
+- Skor lokasi, waktu, dan kategori tidak dihitung di AI service (dihitung backend, skala 0-100; bagi 100 sebelum dikirim ke /api/match/confidence).
