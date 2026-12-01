@@ -2,6 +2,7 @@ import io
 from typing import Optional
 
 from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, UploadFile, File, HTTPException
 from pydantic import BaseModel, Field
 from PIL import Image
 
@@ -25,6 +26,17 @@ class ConfidenceRequest(BaseModel):
     cv_score: Optional[float] = Field(default=None, ge=0, le=1)
     nlp_score: float = Field(ge=0, le=1)
 
+async def read_image(upload: UploadFile) -> Image.Image:
+    """Baca file upload sebagai gambar RGB; 400 jika bukan gambar valid."""
+    data = await upload.read()
+    try:
+        return Image.open(io.BytesIO(data)).convert("RGB")
+    except Exception:
+        raise HTTPException(
+            status_code=400,
+            detail=f"File '{upload.filename}' bukan gambar yang valid",
+        )
+
 
 @app.get("/health")
 def health():
@@ -37,8 +49,8 @@ async def cv_similarity(
     image2: UploadFile = File(...),
 ):
     """Compare two uploaded images and return a visual similarity score."""
-    img1 = Image.open(io.BytesIO(await image1.read())).convert("RGB")
-    img2 = Image.open(io.BytesIO(await image2.read())).convert("RGB")
+    img1 = await read_image(image1)
+    img2 = await read_image(image2)
     score = image_similarity(img1, img2)
     return {"similarity": score}
 
