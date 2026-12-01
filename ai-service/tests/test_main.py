@@ -106,3 +106,26 @@ def test_confidence_rejects_out_of_range():
 def test_confidence_requires_nlp_score():
     r = client.post("/api/match/confidence", json={"cv_score": 0.5})
     assert r.status_code == 422
+
+def test_cv_similarity_rejects_non_image():
+    good = make_image_bytes((255, 0, 0))
+    r = client.post(
+        "/api/cv/similarity",
+        files={
+            "image1": ("a.png", good, "image/png"),
+            "image2": ("b.txt", io.BytesIO(b"bukan gambar"), "text/plain"),
+        },
+    )
+    assert r.status_code == 400
+
+
+def test_cv_similarity_rejects_empty_file():
+    good = make_image_bytes((255, 0, 0))
+    r = client.post(
+        "/api/cv/similarity",
+        files={
+            "image1": ("a.png", good, "image/png"),
+            "image2": ("kosong.png", io.BytesIO(b""), "image/png"),
+        },
+    )
+    assert r.status_code == 400
