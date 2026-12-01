@@ -5,6 +5,7 @@ const router = express.Router();
 const Report = require('../models/report');
 const upload = require('../middleware/upload');
 const adminAuth = require('../middleware/adminAuth');
+const { auth } = require('../middleware/auth');
 
 const {
   cekPerubahanStatus,
@@ -16,7 +17,8 @@ const {
 } = require('../claimValidation');
 
 // POST laporan baru
-router.post('/', upload.single('foto'), async (req, res) => {
+
+router.post('/', auth, upload.single('foto'), async (req, res) => {
   try {
     const foto_url = req.file
       ? `/uploads/${req.file.filename}`
@@ -31,22 +33,23 @@ router.post('/', upload.single('foto'), async (req, res) => {
     } = req.body;
 
     const report = await Report.create({
+      user_id: req.user.id,
       tipe,
       kategori,
       lokasi,
       waktu_kejadian,
       deskripsi,
       foto_url,
-
-      // Tidak boleh ditentukan oleh pengguna
       status: 'pending',
       alasan_tolak: null,
     });
 
-    res.status(201).json(report);
+    return res.status(201).json(report);
 
   } catch (err) {
-    res.status(400).json({
+    console.error('Create report failed:', err.message);
+
+    return res.status(400).json({
       error: 'Laporan gagal disimpan.',
     });
   }
@@ -64,6 +67,27 @@ router.get('/stats', adminAuth, async (req, res) => {
   });
 
   res.json(ringkasStatistik(rows));
+});
+
+// GET seluruh laporan milik pengguna yang login
+router.get('/mine', auth, async (req, res) => {
+  try {
+    const reports = await Report.findAll({
+      where: {
+        user_id: req.user.id,
+      },
+      order: [['createdAt', 'DESC']],
+    });
+
+    return res.json(reports);
+
+  } catch (err) {
+    console.error('Get my reports failed:', err.message);
+
+    return res.status(500).json({
+      error: 'Gagal mengambil riwayat laporan.',
+    });
+  }
 });
 
 // GET katalog laporan publik
