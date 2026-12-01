@@ -15,6 +15,10 @@ const {
   validId,
 } = require('../claimValidation');
 
+const {
+  matchingAfterApproval,
+} = require('../services/approvalMatching');
+
 // Seluruh endpoint memerlukan JWT admin
 router.use(adminAuth);
 
@@ -88,7 +92,6 @@ async function moderasi(req, res, status, alasan_tolak) {
     });
   }
 
-  // Hanya laporan pending yang dapat dimoderasi
   const [updated] = await Report.update(
     {
       status,
@@ -121,7 +124,10 @@ async function moderasi(req, res, status, alasan_tolak) {
 
   const report = await Report.findByPk(req.params.id);
 
-  res.json(report);
+  // Jalankan matching setelah laporan disetujui
+  const result = await matchingAfterApproval(report);
+
+  return res.json(result);
 }
 
 // PATCH setujui laporan

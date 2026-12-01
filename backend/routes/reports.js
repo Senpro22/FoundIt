@@ -16,6 +16,10 @@ const {
   validId,
 } = require('../claimValidation');
 
+const {
+  matchingAfterApproval,
+} = require('../services/approvalMatching');
+
 // POST laporan baru
 
 router.post('/', auth, upload.single('foto'), async (req, res) => {
@@ -193,7 +197,9 @@ router.patch('/:id/status', adminAuth, async (req, res) => {
 
   const report = await Report.findByPk(req.params.id);
 
-  res.json(report);
+  const result = await matchingAfterApproval(report);
+
+  return res.json(result);
 });
 
 module.exports = router;
