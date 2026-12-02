@@ -52,3 +52,19 @@ docker compose up --build
 | clip-services (skor visual) | http://127.0.0.1:8002/docs |
 
 Kontrak API: `docs/api-contract.md`. Unduhan model CLIP pertama kali ±600 MB.
+
+## Menjalankan semua layanan (Docker)
+
+1. Salin `.env.example` menjadi `.env` di root, lalu isi `DB_PASSWORD` dan `JWT_SECRET` (file `.env` tidak ikut ter-commit).
+2. Jalankan:
+
+   docker compose up -d --build
+
+| Layanan | Port |
+|---|---|
+| backend | 8000 |
+| ai-service | 8001 |
+| clip-services | 8002 |
+| database (Postgres) | internal, tidak dibuka |
+
+Tabel dibuat otomatis saat backend pertama kali menyala. Untuk menghentikan: `docker compose down` (tambahkan `-v` untuk menghapus data database).

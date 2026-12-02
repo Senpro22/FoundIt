@@ -1,4 +1,40 @@
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: foundit_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di file .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d foundit_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: 8000
+      DB_HOST: db
+      DB_NAME: foundit_db
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di file .env}
+      JWT_SECRET: ${JWT_SECRET:?isi JWT_SECRET di file .env}
+      JWT_EXPIRES_IN: 2h
+      AI_SERVICE_URL: http://ai-service:8001
+      CLIP_SERVICE_URL: http://clip-services:8002
+    volumes:
+      - uploads:/app/uploads
+      - private_uploads:/app/private_uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+
   ai-service:
     build: ./ai-service
     ports:
@@ -12,4 +48,7 @@ services:
       - hf-cache:/root/.cache/huggingface
 
 volumes:
+  pgdata:
+  uploads:
+  private_uploads:
   hf-cache:

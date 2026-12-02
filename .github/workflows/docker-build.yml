@@ -9,11 +9,14 @@ on:
       - 'clip-services/**'
       - 'docker-compose.yml'
       - '.github/workflows/docker-build.yml'
+      - 'backend/**'
+      
   pull_request:
     branches: [ main ]
     paths:
       - 'ai-service/**'
       - 'clip-services/**'
+      - 'backend/**'
       - 'docker-compose.yml'
       - '.github/workflows/docker-build.yml'
 
@@ -22,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [ ai-service, clip-services ]
+        service: [ ai-service, clip-services, backend ]
 
     steps:
       - name: Checkout repository
