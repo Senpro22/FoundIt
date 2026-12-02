@@ -10,10 +10,12 @@ const adminRoutes = require('./routes/admin');
 const matchRoutes = require('./routes/matches');
 const claimRoutes = require('./routes/claims');
 const authRoutes = require('./routes/auth');
+const notificationRoutes = require('./routes/notifications');
 
 require('./models/user');
 require('./models/match');
 require('./models/claim');
+require('./models/notification');
 
 const app = express();
 
@@ -28,6 +30,7 @@ app.use('/api/admin/claims', adminClaimRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/matches', matchRoutes);
 app.use('/api/claims', claimRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 sequelize.sync({ alter: true })
   .then(() => {

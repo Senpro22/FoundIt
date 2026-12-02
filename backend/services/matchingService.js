@@ -2,12 +2,17 @@ const { Op } = require('sequelize');
 
 const Report = require('../models/report');
 const Match = require('../models/match');
+const hitungTextScore = require('../utils/textSimilarity');
 
 const {
   similarityText,
   similarityVisual,
   calculateConfidence,
 } = require('./aiClient');
+
+const {
+  createMatchNotification,
+} = require('./notificationService');
 
 async function computeMatches(reportId) {
   const id = Number(reportId);
@@ -62,15 +67,28 @@ async function computeMatches(reportId) {
       const found =
         source.tipe === 'ditemukan' ? source : target;
 
-      // 1. Hitung kemiripan deskripsi
-      const textScore = await similarityText(
-        lost.deskripsi,
-        found.deskripsi
-      );
+      // 1. Hitung kemiripan atribut barang
+      const atribut = hitungTextScore(lost, found);
 
-      // 2. Hitung kemiripan visual jika kedua foto tersedia
+      const atributScore = (
+        atribut.kategori_score +
+        atribut.lokasi_score +
+        atribut.waktu_score
+      ) / 300;
+
+      // 2. Gabungkan skor atribut dan NLP
+      let textScore = atributScore;
+
+      if (lost.deskripsi && found.deskripsi) {
+        const nlpScore = await similarityText(
+          lost.deskripsi,
+          found.deskripsi
+        );
+
+        textScore = (0.5 * atributScore) + (0.5 * nlpScore);
+      }
+  
       let visualScore = null;
-
       if (lost.foto_url && found.foto_url) {
         visualScore = await similarityVisual(
           lost.foto_url,
@@ -106,6 +124,16 @@ async function computeMatches(reportId) {
       // Jika pasangan sudah ada, perbarui skornya
       if (!created) {
         await match.update(values);
+      }
+
+      // Buat notifikasi jika kecocokan tinggi
+      try {
+        await createMatchNotification(match, lost);
+      } catch (err) {
+        console.error(
+          'Create match notification failed:',
+          err.message
+        );
       }
 
       results.push(match.toJSON());
