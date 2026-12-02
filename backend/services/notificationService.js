@@ -1,8 +1,12 @@
 const Notification = require('../models/notification');
 
+const {
+  sendHighMatchEmail,
+} = require('./emailNotificationService');
+
 async function createMatchNotification(match, lostReport) {
   const threshold = Number(
-    process.env.HIGH_MATCH_THRESHOLD ?? 0.8
+    process.env.HIGH_MATCH_THRESHOLD ?? 0.60
   );
 
   if (
@@ -23,6 +27,7 @@ async function createMatchNotification(match, lostReport) {
     return null;
   }
 
+  // Hanya kirim jika confidence mencapai threshold
   if (
     match.confidence_score == null ||
     match.confidence_score < threshold
@@ -30,12 +35,14 @@ async function createMatchNotification(match, lostReport) {
     return null;
   }
 
+  // Simpan notifikasi database
   const [notification] = await Notification.findOrCreate({
     where: {
       user_id: lostReport.user_id,
       match_id: match.id,
       type: 'high_match',
     },
+
     defaults: {
       report_id: lostReport.id,
       message:
@@ -44,6 +51,17 @@ async function createMatchNotification(match, lostReport) {
       is_read: false,
     },
   });
+
+  // Kirim email tanpa mengganggu hasil matching
+  try {
+    await sendHighMatchEmail(match, lostReport);
+
+  } catch (err) {
+    console.error(
+      'High match email failed:',
+      err.code || err.name
+    );
+  }
 
   return notification;
 }

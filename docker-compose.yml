@@ -23,10 +23,25 @@ services:
       DB_NAME: foundit_db
       DB_USER: postgres
       DB_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di file .env}
+
       JWT_SECRET: ${JWT_SECRET:?isi JWT_SECRET di file .env}
       JWT_EXPIRES_IN: 2h
+
       AI_SERVICE_URL: http://ai-service:8001
       CLIP_SERVICE_URL: http://clip-services:8002
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-120000}
+      HIGH_MATCH_THRESHOLD: ${HIGH_MATCH_THRESHOLD:-0.60}
+
+      EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-FoundIt}
+      APP_URL: ${APP_URL:-http://localhost}
+      EMAIL_ALLOWED_RECIPIENTS: ${EMAIL_ALLOWED_RECIPIENTS:-}
+
     volumes:
       - uploads:/app/uploads
       - private_uploads:/app/private_uploads
@@ -41,7 +56,6 @@ services:
       - "80:80"
     depends_on:
       - backend
-  
 
   ai-service:
     build: ./ai-service

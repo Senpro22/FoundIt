@@ -16,6 +16,7 @@ require('./models/user');
 require('./models/match');
 require('./models/claim');
 require('./models/notification');
+require('./models/emailDelivery');
 
 const app = express();
 
