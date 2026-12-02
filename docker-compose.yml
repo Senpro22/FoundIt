@@ -35,6 +35,14 @@ services:
         condition: service_healthy
     restart: on-failure
 
+  web:
+    build: ./frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+  
+
   ai-service:
     build: ./ai-service
     ports:
