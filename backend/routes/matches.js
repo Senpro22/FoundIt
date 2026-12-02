@@ -1,72 +1,125 @@
 const express = require('express');
 const { Op } = require('sequelize');
+
 const router = express.Router();
+
 const Match = require('../models/match');
 const Report = require('../models/report');
-const hitungTextScore = require('../utils/textSimilarity');
-const adminAuth = require('../middleware/adminAuth');
-// const hitungConfidence = require('../utils/confidenceScore'); // punya Sri, aktifkan nanti
 
-// POST dasar (buat tes manual)
-router.post('/', adminAuth, async (req, res) => {
+const adminAuth = require('../middleware/adminAuth');
+const { validId } = require('../claimValidation');
+
+const {
+  computeMatches,
+} = require('../services/matchingService');
+
+// Match dibuat melalui hasil komputasi AI
+router.post('/', adminAuth, (req, res) => {
+  return res.status(405).json({
+    error: 'Gunakan endpoint compute untuk membuat match.',
+  });
+});
+
+// GET seluruh match — khusus admin
+router.get('/', adminAuth, async (req, res) => {
   try {
-    const match = await Match.create(req.body);
-    res.status(201).json(match);
+    const matches = await Match.findAll({
+      order: [['confidence_score', 'DESC']],
+    });
+
+    return res.json(matches);
+
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    return res.status(500).json({
+      error: 'Gagal mengambil data matching.',
+    });
   }
 });
 
-// GET semua match
-router.get('/', async (req, res) => {
-  const matches = await Match.findAll();
-  res.json(matches);
-});
-
-// GET match untuk 1 laporan (ini yang nanti dipanggil Farrel)
+// GET match untuk satu laporan
 router.get('/report/:reportId', async (req, res) => {
-  const { reportId } = req.params;
-  const matches = await Match.findAll({
-    where: {
-      [Op.or]: [{ lost_report_id: reportId }, { found_report_id: reportId }],
-    },
-    order: [['confidence_score', 'DESC']],
-  });
-  res.json(matches);
+  if (!validId(req.params.reportId)) {
+    return res.status(400).json({
+      error: 'ID laporan tidak valid.',
+    });
+  }
+
+  try {
+    const reportId = Number(req.params.reportId);
+    const report = await Report.findByPk(reportId);
+
+    if (!report || report.status !== 'disetujui') {
+      return res.status(404).json({
+        error: 'Laporan tidak ditemukan.',
+      });
+    }
+
+    const matches = await Match.findAll({
+      where: {
+        [Op.or]: [
+          { lost_report_id: reportId },
+          { found_report_id: reportId },
+        ],
+      },
+      order: [['confidence_score', 'DESC']],
+    });
+
+    // Hanya tampilkan pasangan laporan yang disetujui
+    const ids = [
+      ...new Set(
+        matches.flatMap(m => [
+          m.lost_report_id,
+          m.found_report_id,
+        ])
+      ),
+    ];
+
+    const approvedReports = await Report.findAll({
+      where: {
+        id: { [Op.in]: ids },
+        status: 'disetujui',
+      },
+      attributes: ['id'],
+    });
+
+    const approvedIds = new Set(
+      approvedReports.map(r => r.id)
+    );
+
+    const visibleMatches = matches.filter(m =>
+      approvedIds.has(m.lost_report_id) &&
+      approvedIds.has(m.found_report_id)
+    );
+
+    return res.json(visibleMatches);
+
+  } catch (err) {
+    return res.status(500).json({
+      error: 'Gagal mengambil matching laporan.',
+    });
+  }
 });
 
-// Jalankan matching untuk 1 laporan
+// Hitung matching secara manual — khusus admin
 router.post('/compute/:reportId', adminAuth, async (req, res) => {
   try {
-    const sumber = await Report.findByPk(req.params.reportId);
-    if (!sumber) return res.status(404).json({ error: 'Laporan tidak ditemukan' });
-    if (sumber.status !== 'disetujui') {
-      return res.status(409).json({
-        error: 'Laporan harus disetujui sebelum dicocokkan.',
-      });
-    }
+    const result = await computeMatches(req.params.reportId);
 
-    const tipeLawan = sumber.tipe === 'hilang' ? 'ditemukan' : 'hilang';
-    const kandidat = await Report.findAll({where: {tipe: tipeLawan, status: 'disetujui'}});
+    return res.status(result.failed > 0 ? 207 : 200).json({
+      pesan: result.failed > 0
+        ? 'Matching selesai sebagian.'
+        : 'Matching selesai.',
+      ...result,
+    });
 
-    const hasil = [];
-    for (const target of kandidat) {
-      const t = hitungTextScore(sumber, target);
-      const textScore = Math.round((t.kategori_score + t.lokasi_score + t.waktu_score) / 3);
-
-      const [match] = await Match.findOrCreate({
-        where: {
-          lost_report_id: sumber.tipe === 'hilang' ? sumber.id : target.id,
-          found_report_id: sumber.tipe === 'hilang' ? target.id : sumber.id,
-        },
-        defaults: { text_score: textScore, status: 'pending' },
-      });
-      hasil.push(match);
-    }
-
-    res.json({ pesan: `${hasil.length} kandidat match diproses`, data: hasil });
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    console.error('Compute matching failed:', err.message);
+
+    return res.status(err.status || 500).json({
+      error: err.status
+        ? err.message
+        : 'Gagal menghitung matching.',
+    });
   }
 });
 
