@@ -102,3 +102,145 @@ notifikasi mulai 0.6, daftar kandidat mulai 0.4.
 ## Batasan yang diketahui
 - /api/cv/similarity memakai hash (AUC sekitar 0.5); gunakan /api/clip/similarity untuk skor visual
 - Skor lokasi, waktu, dan kategori tidak dihitung di AI service (dihitung backend, skala 0-100; bagi 100 sebelum dikirim ke /api/match/confidence).
+
+## API Pelaporan Barang
+
+### POST /api/reports
+
+Base URL: `http://localhost:8000`
+
+Autentikasi: Bearer Token (wajib).
+
+Content-Type: `multipart/form-data`
+
+| Field | Tipe Data | Wajib | Keterangan |
+|---|---|---|---|
+| tipe | String | Ya | `hilang` atau `ditemukan` |
+| kategori | String | Ya | Kategori barang |
+| lokasi | String | Ya | Gedung atau area kejadian |
+| lokasi_detail | String | Kondisional | Detail lantai, ruangan, atau area sekitar |
+| waktu_kejadian | String | Ya | Tanggal dan waktu kejadian |
+| deskripsi | String | Ya | Deskripsi dan ciri-ciri barang |
+| foto | File | Kondisional | Opsional untuk kehilangan, wajib untuk penemuan |
+
+### Aturan Validasi
+
+- Semua pelapor wajib login.
+- Foto laporan kehilangan bersifat opsional.
+- Foto laporan penemuan bersifat wajib.
+- Deskripsi wajib diisi tanpa batas minimal karakter.
+- Deskripsi tidak boleh kosong atau hanya berisi spasi.
+- Detail lokasi bersifat opsional.
+- Detail lokasi wajib diisi jika memilih lokasi `Lainnya`.
+- Waktu kejadian harus valid dan tidak boleh melebihi waktu sekarang.
+- Format foto yang didukung: JPG, JPEG, PNG, dan WEBP.
+- Ukuran foto maksimal 5 MB.
+- Laporan baru memiliki status `pending`.
+- Laporan ditampilkan pada katalog setelah disetujui admin.
+
+### Penyimpanan Lokasi
+
+Lokasi utama dan detail lokasi disimpan secara terpisah.
+
+Contoh:
+
+```json
+{
+  "lokasi": "SGLC",
+  "lokasi_detail": "Lantai 8, ruang kelas 8B2"
+}
+```
+
+Field `lokasi` digunakan untuk pencocokan berdasarkan gedung atau area.
+
+Field `lokasi_detail` digunakan untuk memberikan informasi lokasi yang lebih spesifik kepada pengguna.
+
+Jika detail lokasi tidak diisi, nilai `lokasi_detail` disimpan sebagai `null`.
+
+### Ketentuan Integrasi Frontend
+
+- Tampilkan foto sebagai field opsional untuk laporan kehilangan.
+- Tampilkan foto sebagai field wajib untuk laporan penemuan.
+- Jika laporan kehilangan tidak memiliki foto, tampilkan imbauan untuk menjelaskan ciri-ciri barang secara rinci.
+- Imbauan deskripsi rinci tidak menghalangi pengiriman laporan.
+- Sediakan pilihan mengambil foto dari galeri atau kamera pada perangkat yang mendukung.
+- Foto dari kamera tetap dikirim melalui field `foto`.
+- Jika tidak ada foto, field `foto` tidak perlu dimasukkan ke FormData.
+- Tampilkan dropdown gedung atau area kampus.
+- Sediakan input detail lokasi untuk semua pilihan lokasi.
+- Detail lokasi wajib diisi jika memilih `Lainnya`.
+- Tampilkan pesan validasi dari backend.
+- Berikan instruksi kepada penemu untuk menyerahkan barang kepada petugas.
+
+### Status Respons
+
+| Status | Keterangan |
+|---|---|
+| 201 Created | Laporan berhasil dibuat |
+| 400 Bad Request | Data laporan atau foto tidak valid |
+| 401 Unauthorized | Token autentikasi tidak tersedia atau tidak valid |
+| 500 Internal Server Error | Laporan gagal disimpan |
+
+### Matching Tanpa Foto
+
+Jika salah satu laporan tidak memiliki foto:
+
+- Pencocokan visual tidak dijalankan.
+- `visual_score` disimpan sebagai `null`.
+- Pencocokan dilakukan berdasarkan kategori, lokasi, waktu kejadian, dan deskripsi.
+- Confidence score dihitung menggunakan metode text-only.
+- Notifikasi kecocokan tetap dapat diberikan apabila confidence score mencapai threshold.
+
+Detail lokasi tidak memengaruhi skor kesamaan lokasi pada implementasi matching saat ini.
+
+## Notifikasi
+
+### Notifikasi Kecocokan
+
+Notifikasi diberikan kepada pelapor kehilangan apabila confidence score mencapai threshold yang ditentukan.
+
+Threshold sementara: `0.60` atau 60%.
+
+Notifikasi diberikan melalui dua mekanisme:
+
+1. Notifikasi pada website.
+2. Email ke alamat pengguna yang terdaftar.
+
+Notifikasi website disimpan pada tabel `notifications` dan dapat ditampilkan melalui ikon lonceng pada frontend.
+
+### Email Apresiasi
+
+Email apresiasi diberikan kepada pelapor penemuan setelah laporan disetujui oleh admin.
+
+Email apresiasi tidak bergantung pada hasil matching AI dan tidak ditampilkan sebagai notifikasi website.
+
+### Endpoint Notifikasi Website
+
+Seluruh endpoint notifikasi membutuhkan Bearer Token.
+
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| GET | /api/notifications | Mengambil daftar notifikasi pengguna |
+| GET | /api/notifications/unread-count | Menghitung notifikasi yang belum dibaca |
+| PATCH | /api/notifications/:id/read | Menandai satu notifikasi sebagai sudah dibaca |
+| PATCH | /api/notifications/read-all | Menandai seluruh notifikasi sebagai sudah dibaca |
+
+### Pencatatan Pengiriman Email
+
+Riwayat pengiriman email disimpan pada tabel `email_deliveries`.
+
+Jenis email:
+
+- `high_match`: email kecocokan barang.
+- `found_approved`: email apresiasi pelapor penemuan.
+
+Status pengiriman:
+
+- `pending`: menunggu pengiriman.
+- `sending`: sedang dikirim.
+- `sent`: email telah diterima oleh server SMTP.
+- `failed`: pengiriman gagal.
+
+Setiap kejadian pengiriman memiliki event key yang unik untuk mencegah pengiriman email berulang pada kejadian yang sama.
+
+Kegagalan pengiriman email tidak membatalkan persetujuan laporan maupun hasil matching yang telah disimpan.
