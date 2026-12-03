@@ -1,5 +1,5 @@
 // Potongan UI yang dipakai semua halaman: nav, footer, foto barang, cincin skor, pesan error.
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CARI, CENTANG, GRID, Ikon, JAM, KTM, LONCENG, RUMAH, SERU, TAMBAH, ikonKategori, slug } from './ikon';
 import { waktuRelatif } from './katalogLogic';
 import type { Tingkat } from './detailLogic';
@@ -23,6 +23,38 @@ const MENU_ADMIN: typeof MENU = [
 export function Kerangka({ aktif, children }: { aktif?: Menu; children: ReactNode }) {
   const sesi = ambilSesi();
   const menu = !sesi ? MENU : sesi.user.role === 'admin' ? MENU_ADMIN : MENU_MASUK;
+
+  const [profilBuka, setProfilBuka] = useState(false);
+  const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false);
+
+  const profilRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function klikLuar(e: PointerEvent) {
+      if (
+        profilRef.current &&
+        !profilRef.current.contains(e.target as Node)
+      ) {
+        setProfilBuka(false);
+        setKonfirmasiKeluar(false);
+      }
+    }
+
+    function tekanTombol(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setProfilBuka(false);
+        setKonfirmasiKeluar(false);
+      }
+    }
+
+    document.addEventListener('pointerdown', klikLuar);
+    document.addEventListener('keydown', tekanTombol);
+
+    return () => {
+      document.removeEventListener('pointerdown', klikLuar);
+      document.removeEventListener('keydown', tekanTombol);
+    };
+  }, []);
   return (
     <>
       <header className="nav">
@@ -40,25 +72,127 @@ export function Kerangka({ aktif, children }: { aktif?: Menu; children: ReactNod
           ))}
         </nav>
         <div className="nav-kanan">
-          <a href="/katalog" aria-label="Cari di katalog">
-            <Ikon d={CARI} ukuran={16} tebal={2} />
-          </a>
           {sesi ? (
             <>
               <Lonceng token={sesi.token} />
-              <span className="avatar" title={`${sesi.user.nama} (${sesi.user.email})`} aria-label={`Masuk sebagai ${sesi.user.nama}`}>
-                {inisial(sesi.user.nama)}
-              </span>
-              <button
-                type="button"
-                className="tautan"
-                onClick={() => {
-                  hapusSesi();
-                  location.assign('/');
-                }}
-              >
-                Keluar
-              </button>
+              <div className="profil" ref={profilRef}>
+                <button
+                  type="button"
+                  className="avatar avatar-tombol"
+                  aria-label="Buka menu akun"
+                  aria-expanded={profilBuka}
+                  aria-controls="panel-profil"
+                  title={sesi.user.nama}
+                  onClick={() => {
+                    setProfilBuka((v) => !v);
+                    setKonfirmasiKeluar(false);
+                  }}
+                >
+                  {inisial(sesi.user.nama)}
+                </button>
+
+                {profilBuka && (
+                  <div
+                    id="panel-profil"
+                    className="panel-profil"
+                  >
+                    <div className="profil-identitas">
+                      <span className="avatar avatar-besar">
+                        {inisial(sesi.user.nama)}
+                      </span>
+
+                      <div className="profil-data">
+                        <b>{sesi.user.nama}</b>
+                        <span>{sesi.user.email}</span>
+
+                        <small>
+                          {sesi.user.role === 'admin'
+                            ? 'Petugas / Admin'
+                            : 'Pengguna'}
+                        </small>
+                      </div>
+                    </div>
+
+                    <div className="profil-pemisah" />
+
+                    <a
+                      className="profil-menu"
+                      href={
+                        sesi.user.role === 'admin'
+                          ? '/admin'
+                          : '/riwayat'
+                      }
+                    >
+                      <Ikon
+                        d={sesi.user.role === 'admin' ? GRID : JAM}
+                        ukuran={17}
+                        tebal={1.8}
+                      />
+
+                      {sesi.user.role === 'admin'
+                        ? 'Dashboard Admin'
+                        : 'Riwayat Saya'}
+                    </a>
+
+                    <div className="profil-pemisah" />
+
+                    {!konfirmasiKeluar ? (
+                      <button
+                        type="button"
+                        className="profil-menu profil-keluar"
+                        onClick={() => setKonfirmasiKeluar(true)}
+                      >
+                        <svg
+                          width="17"
+                          height="17"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M10 17l5-5-5-5" />
+                          <path d="M15 12H3" />
+                          <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" />
+                        </svg>
+
+                        Keluar dari akun
+                     </button>
+                    ) : (
+                      <div className="profil-konfirmasi">
+                        <b>Keluar dari akun?</b>
+
+                        <p>
+                          Kamu dapat masuk kembali kapan saja.
+                        </p>
+
+                        <div className="profil-aksi">
+                          <button
+                            type="button"
+                            className="tombol netral kecil"
+                            onClick={() => setKonfirmasiKeluar(false)}
+                          >
+                            Batal
+                          </button>
+
+                          <button
+                            type="button"
+                            className="tombol keluar-konfirmasi kecil"
+                            onClick={() => {
+                              hapusSesi();
+                              location.assign('/');
+                            }}
+                          >
+                            Keluar
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </>
           ) : (
             <a className="tautan" href="/masuk">
