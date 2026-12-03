@@ -1,7 +1,7 @@
 ﻿# FoundIt
 Aplikasi untuk membantu pengguna melaporkan dan menemukan barang hilang atau barang temuan dengan bantuan AI
 
-Kelompok 22 
+Kelompok 22
 1. Ketua Kelompok: Sri Wahyuni Arista -23/521971/TK/57593
 2. Anggota 1: Mayravivania Syahda Charisa - 24/538308/TK/59701
 3. Anggota 2: Muhammad Farrel Al Ghazy - 24/540589/TK/60022
@@ -34,8 +34,8 @@ Endpoint yang dipakai:
 
 | Method | Endpoint | Keterangan |
 | --- | --- | --- |
-| `GET` | `/api/reports?status=&tipe=` | daftar laporan, bisa difilter |
-| `GET` | `/api/reports/stats` | jumlah per status, tipe, dan kategori |
+| `GET` | `/api/admin/reports?status=&tipe=` | daftar laporan, bisa difilter |
+| `GET` | `/api/admin/stats` | jumlah per status, tipe, dan kategori |
 | `PATCH` | `/api/reports/:id/status` | body `{ status, alasan_tolak }`, status: `pending` \| `disetujui` \| `ditolak` |
 
 Cek logika moderasi di backend: `cd backend && npm test`.
@@ -67,4 +67,38 @@ Kontrak API: `docs/api-contract.md`. Unduhan model CLIP pertama kali ±600 MB.
 | clip-services | 8002 |
 | database (Postgres) | internal, tidak dibuka |
 
-Tabel dibuat otomatis saat backend pertama kali menyala. Untuk menghentikan: `docker compose down` (tambahkan `-v` untuk menghapus data database).
+Tabel dibuat otomatis saat backend pertama kali menyala. Untuk menghentikan: `docker compose down` (jangan tambahkan `-v` jika ingin mempertahankan data).
+
+## Panduan finalisasi FoundIt
+
+Ruang lingkup: Fakultas Teknik UGM. Pengunjung dapat membuka katalog dan mengisi draft laporan; login diperlukan untuk mengirim laporan, mengajukan klaim, dan membuka riwayat pribadi. Petugas memoderasi laporan, memverifikasi klaim, dan mengonfirmasi serah terima.
+
+### Menjalankan dan menguji
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail=80 backend
+```
+
+Akses web Docker di http://localhost (port 80). PostgreSQL berada di jaringan internal Compose. Backend 8000, AI teks/confidence 8001, CLIP 8002. Gunakan konfigurasi dari .env.example; jangan commit .env, JWT secret, atau kredensial SMTP. Email bersifat opsional dan dapat dibatasi dengan allowlist penerima untuk pengujian.
+
+```bash
+cd backend
+npm ci
+npm test
+cd ../frontend
+npm ci
+npm test
+npm run build
+cd ..
+```
+
+Untuk memperbarui aplikasi setelah perubahan kode: `docker compose up -d --build backend web`. Jangan memakai `docker compose down -v` jika data harus dipertahankan. Seed hanya untuk database demo lokal karena mengganti data demo sebelumnya.
+
+### Dokumentasi implementasi
+
+- [Kontrak API](docs/api-contract.md)
+- [Siklus klaim](docs/claim-lifecycle.md)
+- [ERD logis, use case, dan arsitektur implementasi](docs/implementation-diagrams.md)
+- [Checklist pengujian dan deployment](docs/release-checklist.md)

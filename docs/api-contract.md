@@ -244,3 +244,40 @@ Status pengiriman:
 Setiap kejadian pengiriman memiliki event key yang unik untuk mencegah pengiriman email berulang pada kejadian yang sama.
 
 Kegagalan pengiriman email tidak membatalkan persetujuan laporan maupun hasil matching yang telah disimpan.
+
+## Kontrak aplikasi: finalisasi klaim dan riwayat
+
+Base URL backend lokal: http://localhost:8000. Melalui web Docker, gunakan path relatif /api. Endpoint pribadi membutuhkan Authorization: Bearer <token>; endpoint admin juga memerlukan role admin.
+
+| Method | Endpoint | Akses dan fungsi |
+|---|---|---|
+| POST | /api/auth/register | Publik, registrasi |
+| POST | /api/auth/login | Publik, memperoleh JWT |
+| GET | /api/auth/me | Akun aktif |
+| POST | /api/reports | JWT; multipart tipe, kategori, lokasi, lokasi_detail opsional (wajib jika Lainnya), waktu_kejadian, deskripsi, foto (wajib untuk temuan) |
+| GET | /api/reports | Publik; laporan disetujui, kecuali barang selesai; filter tipe opsional |
+| GET | /api/reports/mine | JWT; riwayat laporan sendiri termasuk pending, ditolak, selesai |
+| GET | /api/admin/reports | Admin; daftar laporan untuk moderasi |
+| PATCH | /api/admin/reports/:id/approve | Admin; setujui laporan dan jalankan matching |
+| PATCH | /api/admin/reports/:id/reject | Admin; tolak dengan alasan_tolak |
+| GET | /api/admin/stats | Admin; statistik moderasi |
+| GET | /api/matches/report/:reportId | Publik; pasangan aktif yang disetujui |
+| PATCH | /api/matches/:id/dismiss | JWT pemilik laporan kehilangan; ubah status match menjadi ditolak |
+| POST | /api/matches/compute/:reportId | Admin; komputasi ulang |
+| POST | /api/claims | JWT; multipart found_report_id, match_id opsional, ktm, bukti opsional, jawaban verifikasi dan persetujuan kepemilikan sesuai claimValidation.js |
+| GET | /api/claims/mine | JWT; riwayat klaim sendiri |
+| GET | /api/claims/:id | JWT; detail klaim sendiri |
+| GET | /api/admin/claims | Admin; antrean klaim |
+| GET | /api/admin/claims/:id | Admin; detail verifikasi |
+| GET | /api/admin/claims/:id/evidence/:index | Admin; bukti privat |
+| PATCH | /api/admin/claims/:id/approve | Admin; lokasi_pengambilan opsional, default ULT SGLC lantai 2 |
+| PATCH | /api/admin/claims/:id/reject | Admin; alasan_tolak |
+| PATCH | /api/admin/claims/:id/handover | Admin; kode_serah_terima |
+
+Status moderasi laporan tetap pending/disetujui/ditolak. Ketersediaan dihitung dari klaim diterima: tersedia, menunggu_pengambilan, selesai. Bukan kolom baru pada reports. Klaim menunggu tidak mengunci barang bagi akun lain. Klaim aktif ganda per akun/barang dan klaim baru setelah persetujuan ditolak 409. Persetujuan satu klaim menolak klaim menunggu lainnya. Kode serah terima salah atau barang sudah diserahkan menghasilkan 409; percobaan gagal dibatasi 10 per 15 menit per admin/klaim dalam satu proses (429).
+
+Notifikasi tambahan: new_report dan new_claim untuk admin; claim_approved, claim_rejected, claim_completed untuk pemilik klaim. Email keputusan klaim berisi informasi pengambilan atau alasan penolakan. Email yang telah dikirim tidak dapat ditarik kembali. Kegagalan email tidak membatalkan keputusan.
+
+Implementasi visual backend menggunakan CLIP port 8002 (/api/clip/similarity), bukan hash CV lama. Skor disimpan pada skala 0–1. Default notifikasi 0.60, tampilan 0.50, label tinggi 0.80. Kalibrasi akhir menunggu konfirmasi tim AI; threshold CLIP mentah tidak sama dengan confidence gabungan.
+
+Lihat [siklus klaim](claim-lifecycle.md) untuk aturan dan pengujian.
