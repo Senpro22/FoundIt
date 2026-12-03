@@ -1,7 +1,7 @@
 // Jalankan: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FILTER_AWAL, adaFilter, cocokLokasi, judulKartu, kelompokHari, saring, terbaruDulu, waktuRelatif, waktuSingkat, type Laporan } from './katalogLogic.ts';
+import { FILTER_AWAL, adaFilter, cocokLokasi, judulKartu, kelompokHari, lokasiLengkap, saring, terbaruDulu, waktuRelatif, waktuSingkat, type Laporan } from './katalogLogic.ts';
 
 const now = new Date('2026-10-02T15:00').getTime();
 const JAM = 60 * 60 * 1000;
@@ -96,4 +96,10 @@ test('waktu singkat: jam untuk hari ini dan kemarin, tanggal untuk yang lama', (
   assert.equal(waktuSingkat(new Date('2026-10-02T09:12').toISOString(), now), '09.12');
   assert.equal(waktuSingkat(new Date('2026-10-01T13:40').toISOString(), now), '13.40');
   assert.equal(waktuSingkat(new Date('2026-09-13T13:40').toISOString(), now), '13 Sep');
+});
+
+test('lokasiLengkap menggabungkan gedung dan detail', () => {
+  assert.equal(lokasiLengkap({ lokasi: 'Perpustakaan Pusat' }), 'Perpustakaan Pusat');
+  assert.equal(lokasiLengkap({ lokasi: 'Perpustakaan Pusat', lokasi_detail: ' Lantai 2 ' }), 'Perpustakaan Pusat, Lantai 2');
+  assert.equal(lokasiLengkap({ lokasi: 'Lainnya', lokasi_detail: 'Parkiran timur' }), 'Parkiran timur');
 });
