@@ -2,6 +2,10 @@ const { DataTypes } = require('sequelize');
 const sequelize = require('../config/database');
 
 const Claim = sequelize.define('Claim', {
+  user_id: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+  },
   match_id: {
     type: DataTypes.INTEGER,
     allowNull: true,

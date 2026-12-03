@@ -21,6 +21,10 @@ const {
   matchingAfterApproval,
 } = require('../services/approvalMatching');
 
+const {
+  notifyAdminsNewReport,
+} = require('../services/activityNotificationService');
+
 async function cleanupUploadedPhoto(file) {
   if (!file?.path) return;
 
@@ -103,6 +107,15 @@ router.post('/', auth, (req, res) => {
       return res.status(500).json({
         error: 'Laporan gagal disimpan.',
       });
+    }
+
+    try {
+      await notifyAdminsNewReport(report);
+    } catch (err) {
+      console.error(
+        'Notifikasi laporan baru gagal:',
+        err.message
+      );
     }
 
     return res.status(201).json(report);

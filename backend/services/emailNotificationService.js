@@ -11,6 +11,7 @@ const {
 const {
   appreciationTemplate,
   matchTemplate,
+  claimDecisionTemplate,
 } = require('./emailTemplates');
 
 async function deliverOnce({
@@ -189,7 +190,58 @@ async function sendHighMatchEmail(match, lostReport) {
   });
 }
 
+async function sendClaimDecisionEmail(claim) {
+  if (!emailEnabled() || !claim.user_id) {
+    return null;
+  }
+
+  if (!['diterima', 'ditolak'].includes(claim.status)) {
+    return null;
+  }
+
+  // Jangan kirim ulang kode untuk barang
+  // yang sudah selesai diserahkan.
+  if (claim.diserahkan_at) {
+    return null;
+  }
+
+  if (
+    claim.status === 'diterima' &&
+    !claim.kode_serah_terima
+  ) {
+    return null;
+  }
+
+  const user = await User.findByPk(claim.user_id);
+
+  const report = await Report.findByPk(
+    claim.found_report_id
+  );
+
+  if (!user || !report) {
+    return null;
+  }
+
+  const type = claim.status === 'diterima'
+    ? 'claim_approved'
+    : 'claim_rejected';
+
+  return deliverOnce({
+    eventKey: `${type}:${claim.id}:${user.id}`,
+    user,
+    reportId: report.id,
+    matchId: claim.match_id,
+    type,
+    template: claimDecisionTemplate(
+      user,
+      claim,
+      report
+    ),
+  });
+}
+
 module.exports = {
   sendFinderAppreciation,
   sendHighMatchEmail,
+  sendClaimDecisionEmail
 };

@@ -8,12 +8,17 @@ const Report = require('../models/report');
 const Match = require('../models/match');
 
 const claimUpload = require('../middleware/claimUpload');
+const { auth } = require('../middleware/auth');
 
 const {
   validId,
   validateClaim,
   imageExtension,
 } = require('../claimValidation');
+
+const {
+  notifyAdminsNewClaim,
+} = require('../services/activityNotificationService');
 
 const router = express.Router();
 
@@ -43,7 +48,7 @@ function publicClaim(claim) {
 }
 
 // POST /api/claims
-router.post('/', claimUpload, async (req, res) => {
+router.post('/', auth, claimUpload, async (req, res) => {
   const savedFiles = [];
 
   try {
@@ -134,6 +139,7 @@ router.post('/', claimUpload, async (req, res) => {
       crypto.randomBytes(32).toString('hex');
 
     const claim = await Claim.create({
+      user_id: req.user.id,
       match_id: matchId,
       found_report_id: foundId,
       bukti_kepemilikan_url: savedFiles[0],
@@ -143,6 +149,15 @@ router.post('/', claimUpload, async (req, res) => {
       access_token_hash: hashToken(accessToken),
       status: 'menunggu',
     });
+
+    try {
+      await notifyAdminsNewClaim(claim, report);
+    } catch (err) {
+      console.error(
+        'Notifikasi klaim baru gagal:',
+        err.message
+      );
+    }
 
     return res.status(201).json({
       ...publicClaim(claim),
@@ -164,8 +179,59 @@ router.post('/', claimUpload, async (req, res) => {
   }
 });
 
+// GET /api/claims/mine
+// Riwayat klaim milik akun yang sedang login.
+router.get('/mine', auth, async (req, res) => {
+  try {
+    const claims = await Claim.findAll({
+      where: {
+        user_id: req.user.id,
+      },
+      order: [['createdAt', 'DESC']],
+    });
+
+    const result = await Promise.all(
+      claims.map(async (claim) => {
+        const report = await Report.findByPk(
+          claim.found_report_id,
+          {
+            attributes: [
+              'id',
+              'kategori',
+              'lokasi',
+              'lokasi_detail',
+              'deskripsi',
+              'foto_url',
+            ],
+          }
+        );
+
+        return {
+          ...publicClaim(claim),
+          barang: report ? report.toJSON() : null,
+        };
+      })
+    );
+
+    res.set('Cache-Control', 'no-store');
+
+    return res.json(result);
+
+  } catch (err) {
+    console.error(
+      'Get my claims failed:',
+      err.message
+    );
+
+    return res.status(500).json({
+      error: 'Gagal mengambil riwayat klaim.',
+    });
+  }
+});
+
 // GET /api/claims/:id
-router.get('/:id', async (req, res) => {
+// Hanya pemilik akun yang dapat melihat klaim.
+router.get('/:id', auth, async (req, res) => {
   try {
     if (!validId(req.params.id)) {
       return res.status(400).json({
@@ -173,18 +239,10 @@ router.get('/:id', async (req, res) => {
       });
     }
 
-    const token = req.get('x-claim-token');
-
-    if (!token || !/^[a-f0-9]{64}$/.test(token)) {
-      return res.status(401).json({
-        error: 'Token akses klaim diperlukan.',
-      });
-    }
-
     const claim = await Claim.findOne({
       where: {
         id: Number(req.params.id),
-        access_token_hash: hashToken(token),
+        user_id: req.user.id,
       },
     });
 
@@ -194,10 +252,15 @@ router.get('/:id', async (req, res) => {
       });
     }
 
+    res.set('Cache-Control', 'no-store');
+
     return res.json(publicClaim(claim));
 
   } catch (err) {
-    console.error('Get claim failed:', err.message);
+    console.error(
+      'Get claim failed:',
+      err.message
+    );
 
     return res.status(500).json({
       error: 'Gagal mengambil status klaim.',
