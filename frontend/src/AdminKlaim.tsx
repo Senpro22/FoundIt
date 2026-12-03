@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { BASE, Banner, FotoBarang, Kerangka, pesanGagal } from './bersama';
 import { CENTANG, Ikon, SERU } from './ikon';
 import { nomor } from './detailLogic';
-import { waktuRelatif, type Laporan } from './katalogLogic';
+import { lokasiLengkap, waktuRelatif, type Laporan } from './katalogLogic';
 import { bacaJawaban, nomorKlaim, type StatusKlaim } from './klaimLogic';
 import { ambilSesi, bacaJson, fetchAuth } from './sesi';
 import { KhususPetugas } from './AdminDashboard';
@@ -228,7 +228,7 @@ export default function AdminKlaim() {
                       </span>
                     </div>
                     <p className="meta">
-                      {l ? `${l.lokasi} · ` : ''}diajukan {waktuRelatif(k.createdAt).toLowerCase()}
+                      {l ? `${lokasiLengkap(l)} · ` : ''}diajukan {waktuRelatif(k.createdAt).toLowerCase()}
                       {k.lokasi_pengambilan ? ` · ambil di ${k.lokasi_pengambilan}` : ''}
                     </p>
                     {k.status === 'ditolak' && k.alasan_tolak && (

@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { formatMB, validateFoto, validateForm, type FieldError } from './formLogic';
 import { KATEGORI, LOKASI } from './konstanta';
-import { Banner, Kerangka, PesanError } from './bersama';
+import { Banner, Kerangka, PesanError, pesanGagal } from './bersama';
+import { ambilSesi, bacaJson, fetchAuth, keMasuk } from './sesi';
 import { CENTANG, CHEVRON, Ikon, SERU, UNGGAH } from './ikon';
 
 const API = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000') + '/api/reports';
@@ -11,14 +12,16 @@ const TEKS = {
     lokasi: 'Terakhir terlihat di',
     helperLokasi: 'Pilih tempat terakhir kamu memegang atau melihat barang ini.',
     waktu: 'Waktu kehilangan',
-    deskripsi: 'Deskripsi · disarankan',
+    foto: 'Foto barang · opsional',
+    deskripsi: 'Deskripsi',
     helperDeskripsi: 'Sebutkan warna, merek, atau isi barang bila kamu ingat.',
   },
   ditemukan: {
     lokasi: 'Ditemukan di',
     helperLokasi: 'Pilih gedung atau area tempat kamu menemukan barang ini.',
     waktu: 'Waktu ditemukan',
-    deskripsi: 'Deskripsi · opsional',
+    foto: 'Foto barang',
+    deskripsi: 'Deskripsi',
     helperDeskripsi: 'Boleh singkat. Detail tambahan membantu pemilik mengenali barangnya.',
   },
 } as const;
@@ -45,13 +48,19 @@ export default function LaporBarang() {
   const [gagal, setGagal] = useState<string | null>(null);
   const [nomorLaporan, setNomorLaporan] = useState<string | null>(null);
 
+  // Laporan wajib login (backend menolak tanpa token), jadi arahkan ke Masuk sebelum mulai mengisi.
+  useEffect(() => {
+    if (!ambilSesi()) keMasuk();
+  }, []);
+
   const inputFoto = useRef<HTMLInputElement>(null);
+  const inputKamera = useRef<HTMLInputElement>(null);
   const tombolFoto = useRef<HTMLButtonElement>(null);
   const maxWaktu = useMemo(sekarangLokal, []);
   const teks = TEKS[mode];
   const errorOf = (field: FieldError['field']) => errors.find((e) => e.field === field)?.message;
   const fotoSalah = Boolean(judulFotoSalah) || Boolean(errorOf('foto'));
-  const errorDetail = errors.filter((e) => e.field !== 'foto');
+  const errorDetail = errors.filter((e) => e.field !== 'foto' && e.field !== 'deskripsi');
 
   function pasangFoto(file: File) {
     const cek = validateFoto(file);
@@ -75,6 +84,7 @@ export default function LaporBarang() {
     });
     setJudulFotoSalah(null);
     if (inputFoto.current) inputFoto.current.value = '';
+    if (inputKamera.current) inputKamera.current.value = '';
   }
 
   function kosongkan() {
@@ -90,7 +100,7 @@ export default function LaporBarang() {
 
   async function kirim(e: FormEvent) {
     e.preventDefault();
-    const nilai = { foto, kategori, lokasi, lokasiDetail, waktu };
+    const nilai = { tipe: mode, foto, kategori, lokasi, lokasiDetail, waktu, deskripsi };
     const temuan = validateForm(nilai);
     setErrors(temuan);
     if (temuan.length) {
@@ -103,23 +113,19 @@ export default function LaporBarang() {
     const data = new FormData();
     data.append('tipe', mode);
     data.append('kategori', kategori);
-    data.append('lokasi', lokasi === 'Lainnya' ? lokasiDetail.trim() : lokasi);
+    data.append('lokasi', lokasi);
+    if (lokasiDetail.trim()) data.append('lokasi_detail', lokasiDetail.trim());
     data.append('waktu_kejadian', new Date(waktu).toISOString());
-    data.append('deskripsi', deskripsi);
-    data.append('foto', foto as File);
+    data.append('deskripsi', deskripsi.trim());
+    if (foto) data.append('foto', foto);
 
     setGagal(null);
     setMengirim(true);
     try {
-      const res = await fetch(API, { method: 'POST', body: data });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}) as { error?: string });
-        throw new Error(body.error || `Server menjawab ${res.status}.`);
-      }
-      const laporan = (await res.json()) as { id: number };
+      const laporan = await bacaJson<{ id: number }>(await fetchAuth(API, { method: 'POST', body: data }));
       setNomorLaporan('#FI-' + String(laporan.id).padStart(5, '0'));
     } catch (err) {
-      setGagal((err as Error).message === 'Failed to fetch' ? 'Koneksi ke server terputus.' : (err as Error).message);
+      setGagal(pesanGagal(err as Error));
     } finally {
       setMengirim(false);
     }
@@ -147,6 +153,12 @@ export default function LaporBarang() {
               Kami mulai mencocokkan laporan ini dengan semua {mode === 'hilang' ? 'temuan' : 'laporan kehilangan'} di kampus
               setelah moderasi admin selesai. Kamu dapat notifikasi kalau ada yang mirip.
             </p>
+            {mode === 'ditemukan' && (
+              <p className="sub">
+                <b>Langkah berikutnya:</b> serahkan barangnya langsung ke petugas SGLC lantai 3 dan sebutkan nomor laporan
+                di bawah, supaya pemiliknya bisa mengambil dengan aman.
+              </p>
+            )}
             <dl className="ringkasan-sukses">
               <div>
                 <dt>Nomor laporan</dt>
@@ -193,7 +205,7 @@ export default function LaporBarang() {
       <main>
         <div>
           <h1>Lapor Barang</h1>
-          <p className="sub">Foto, lokasi, dan waktu sudah cukup. Laporanmu dicocokkan otomatis dengan semua laporan di kampus.</p>
+          <p className="sub">Lokasi, waktu, dan deskripsi singkat sudah cukup. Laporanmu dicocokkan otomatis dengan semua laporan di kampus.</p>
         </div>
 
         <form onSubmit={kirim} className={`form-lapor${mengirim ? ' mengirim' : ''}`} noValidate>
@@ -215,7 +227,7 @@ export default function LaporBarang() {
           )}
 
           <fieldset className="grup" disabled={mengirim}>
-            <legend className="grup-judul">Foto barang</legend>
+            <legend className="grup-judul">{teks.foto}</legend>
             <div className="grup-isi">
               <input
                 ref={inputFoto}
@@ -224,6 +236,15 @@ export default function LaporBarang() {
                 className="sr-only"
                 tabIndex={-1}
                 accept=".jpg,.jpeg,.png,.webp"
+                onChange={(e) => e.target.files?.[0] && pasangFoto(e.target.files[0])}
+              />
+              <input
+                ref={inputKamera}
+                type="file"
+                className="sr-only"
+                tabIndex={-1}
+                accept="image/*"
+                capture="environment"
                 onChange={(e) => e.target.files?.[0] && pasangFoto(e.target.files[0])}
               />
               {foto && fotoUrl ? (
@@ -279,10 +300,22 @@ export default function LaporBarang() {
                       Satu foto saja · JPG, JPEG, PNG, WEBP · maks. 5 MB
                     </span>
                   </button>
+                  <button type="button" className="tombol teks kecil hanya-sempit" onClick={() => inputKamera.current?.click()}>
+                    Ambil foto pakai kamera
+                  </button>
                 </div>
               )}
             </div>
-            {errorOf('foto') ? <PesanError pesan={errorOf('foto')} /> : <p className="grup-catatan">Foto yang jelas membuat hasil pencocokan lebih akurat.</p>}
+            {errorOf('foto') ? (
+              <PesanError pesan={errorOf('foto')} />
+            ) : mode === 'hilang' && !foto ? (
+              <p className="grup-catatan">
+                Tidak punya foto barangnya? Laporan tetap bisa dikirim. Jelaskan warna, merek, bentuk, ukuran, atau ciri khusus
+                barang serinci mungkin di deskripsi supaya pencocokan tetap akurat.
+              </p>
+            ) : (
+              <p className="grup-catatan">Foto yang jelas membuat hasil pencocokan lebih akurat.</p>
+            )}
           </fieldset>
 
           <fieldset className="grup" disabled={mengirim}>
@@ -326,13 +359,14 @@ export default function LaporBarang() {
                   <Ikon d={CHEVRON} ukuran={14} tebal={2} />
                 </span>
               </label>
-              {lokasi === 'Lainnya' && (
+              {lokasi && (
                 <label className={`baris${salah('lokasi-detail') ? ' salah' : ''}`}>
-                  <span className="label">Detail lokasi</span>
+                  <span className="label">{lokasi === 'Lainnya' ? 'Detail lokasi' : 'Detail lokasi · opsional'}</span>
                   <input
                     type="text"
                     id="lokasi-detail"
-                    placeholder="Parkiran timur FT, dekat pos satpam"
+                    maxLength={255}
+                    placeholder={lokasi === 'Lainnya' ? 'Parkiran timur FT, dekat pos satpam' : 'Lantai 2, ruang baca, dekat jendela'}
                     value={lokasiDetail}
                     aria-invalid={salah('lokasi-detail') || undefined}
                     onChange={(e) => setLokasiDetail(e.target.value)}
@@ -369,6 +403,8 @@ export default function LaporBarang() {
               <div className="isian-panjang">
                 <textarea
                   id="deskripsi"
+                  required
+                  aria-invalid={salah('deskripsi') || undefined}
                   maxLength={500}
                   placeholder="Dompet kulit coklat, ada stiker UGM, isi KTM atas nama ..."
                   value={deskripsi}
@@ -377,7 +413,7 @@ export default function LaporBarang() {
                 <span className="hitung">{deskripsi.length}/500</span>
               </div>
             </div>
-            <p className="grup-catatan">{teks.helperDeskripsi}</p>
+            {errorOf('deskripsi') ? <PesanError pesan={errorOf('deskripsi')} /> : <p className="grup-catatan">{teks.helperDeskripsi}</p>}
           </fieldset>
 
           <div className="aksi">

@@ -3,7 +3,7 @@ import { BASE, Banner, FotoBarang, Kerangka, pesanGagal } from './bersama';
 import { ambilSesi, bacaJson, fetchAuth } from './sesi';
 import { CENTANG, GEMBOK, Ikon, SERU } from './ikon';
 import { nomor } from './detailLogic';
-import { waktuRelatif } from './katalogLogic';
+import { lokasiLengkap, waktuRelatif } from './katalogLogic';
 
 const API = BASE + '/api/admin';
 const PER_HALAMAN = 10;
@@ -15,6 +15,7 @@ type Laporan = {
   tipe: 'hilang' | 'ditemukan';
   kategori: string;
   lokasi: string;
+  lokasi_detail?: string | null;
   waktu_kejadian: string;
   deskripsi: string;
   foto_url: string | null;
@@ -119,13 +120,8 @@ export default function AdminDashboard() {
       await bacaJson(res);
       setMenolak(null);
       setAlasan('');
-      // ponytail: backend belum mencocokkan otomatis saat approve, jadi dipicu dari sini. Pindah ke BE kalau sudah ada.
-      const cocok =
-        status === 'disetujui'
-          ? await fetchAuth(`${BASE}/api/matches/compute/${id}`, { method: 'POST' }).then((r) => bacaJson(r)).then(() => null, (e: Error) => pesanGagal(e))
-          : null;
+      // Pencocokan AI dijalankan otomatis oleh backend saat laporan disetujui.
       await muat(filter);
-      if (cocok) setGagal(`Laporan ${nomor(id)} sudah disetujui, tapi pencocokan gagal dijalankan: ${cocok}`);
     } catch (err) {
       setGagal(pesanGagal(err as Error));
     } finally {
@@ -241,7 +237,7 @@ export default function AdminDashboard() {
                       <span className="kode">{nomor(l.id)}</span>
                     </div>
                     <p className="meta">
-                      {l.lokasi} · {tanggal(l.waktu_kejadian)} · dilaporkan {kecil(waktuRelatif(l.createdAt))}
+                      {lokasiLengkap(l)} · {tanggal(l.waktu_kejadian)} · dilaporkan {kecil(waktuRelatif(l.createdAt))}
                     </p>
                     {l.deskripsi && <p className="deskripsi">{l.deskripsi}</p>}
                     {l.status === 'ditolak' && l.alasan_tolak && (

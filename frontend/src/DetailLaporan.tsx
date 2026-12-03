@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { judulKartu, waktuRelatif, type Laporan } from './katalogLogic';
+import { judulKartu, lokasiLengkap, waktuRelatif, type Laporan } from './katalogLogic';
 import {
   LABEL_TINGKAT,
   faktaKecocokan,
@@ -38,7 +38,7 @@ function Rincian({ l, judul }: { l: LaporanDetail; judul: string }) {
   const hilang = l.tipe === 'hilang';
   const baris = [
     ['Kategori', l.kategori],
-    [hilang ? 'Terakhir terlihat' : 'Ditemukan di', l.lokasi],
+    [hilang ? 'Terakhir terlihat' : 'Ditemukan di', lokasiLengkap(l)],
     [hilang ? 'Waktu kehilangan' : 'Waktu ditemukan', tanggal(l.waktu_kejadian)],
     ['Dilaporkan', waktuRelatif(l.createdAt)],
   ];
@@ -75,7 +75,7 @@ function BarisCocok({ k, dipilih, pilih }: { k: Kecocokan; dipilih: boolean; pil
         <span className="teks-item">
           <b>{judulKartu(k.lawan)}</b>
           <span>
-            {k.lawan.lokasi} · {waktuRelatif(k.lawan.waktu_kejadian)}
+            {lokasiLengkap(k.lawan)} · {waktuRelatif(k.lawan.waktu_kejadian)}
           </span>
           <span className={`teks-${k.tingkat}`}>{LABEL_TINGKAT[k.tingkat]}</span>
         </span>

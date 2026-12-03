@@ -1,6 +1,7 @@
 // Potongan UI yang dipakai semua halaman: nav, footer, foto barang, cincin skor, pesan error.
-import { useState, type CSSProperties, type ReactNode } from 'react';
-import { CARI, CENTANG, GRID, Ikon, KTM, RUMAH, SERU, TAMBAH, ikonKategori, slug } from './ikon';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { CARI, CENTANG, GRID, Ikon, JAM, KTM, LONCENG, RUMAH, SERU, TAMBAH, ikonKategori, slug } from './ikon';
+import { waktuRelatif } from './katalogLogic';
 import type { Tingkat } from './detailLogic';
 import { ambilSesi, hapusSesi, inisial } from './sesi';
 
@@ -12,15 +13,16 @@ const MENU: { key: Menu; label: string; href: string; ikon: string }[] = [
   { key: 'katalog', label: 'Katalog', href: '/katalog', ikon: GRID },
   { key: 'lapor', label: 'Lapor', href: '/lapor', ikon: TAMBAH },
 ];
+const MENU_MASUK: typeof MENU = [...MENU, { key: 'riwayat', label: 'Riwayat', href: '/riwayat', ikon: JAM }];
 const MENU_ADMIN: typeof MENU = [
-  ...MENU,
+  ...MENU_MASUK,
   { key: 'moderasi', label: 'Moderasi', href: '/admin', ikon: CENTANG },
   { key: 'klaim', label: 'Klaim', href: '/admin/klaim', ikon: KTM },
 ];
 
 export function Kerangka({ aktif, children }: { aktif?: Menu; children: ReactNode }) {
   const sesi = ambilSesi();
-  const menu = sesi?.user.role === 'admin' ? MENU_ADMIN : MENU;
+  const menu = !sesi ? MENU : sesi.user.role === 'admin' ? MENU_ADMIN : MENU_MASUK;
   return (
     <>
       <header className="nav">
@@ -43,6 +45,7 @@ export function Kerangka({ aktif, children }: { aktif?: Menu; children: ReactNod
           </a>
           {sesi ? (
             <>
+              <Lonceng token={sesi.token} />
               <span className="avatar" title={`${sesi.user.nama} (${sesi.user.email})`} aria-label={`Masuk sebagai ${sesi.user.nama}`}>
                 {inisial(sesi.user.nama)}
               </span>
@@ -77,6 +80,83 @@ export function Kerangka({ aktif, children }: { aktif?: Menu; children: ReactNod
         <span>Hak cipta © 2026 FoundIt · Kelompok 22 DTETI FT UGM</span>
       </footer>
     </>
+  );
+}
+
+type Notif = { id: number; report_id: number; message: string; is_read: boolean; createdAt: string };
+
+// Lonceng notifikasi kecocokan. Pakai fetch biasa (bukan fetchAuth) supaya token kedaluwarsa
+// tidak melempar pengguna ke halaman masuk dari halaman publik; kalau gagal, lonceng diam saja.
+function Lonceng({ token }: { token: string }) {
+  const [belum, setBelum] = useState(0);
+  const [daftar, setDaftar] = useState<Notif[] | null>(null);
+  const [buka, setBuka] = useState(false);
+  const api = (path: string, method = 'GET') =>
+    fetch(BASE + '/api/notifications' + path, { method, headers: { Authorization: 'Bearer ' + token } }).then((r) =>
+      r.ok ? r.json() : Promise.reject(r.status),
+    );
+
+  useEffect(() => {
+    api('/unread-count').then((b: { unread_count: number }) => setBelum(b.unread_count), () => {});
+  }, [token]);
+
+  function toggle() {
+    setBuka(!buka);
+    if (!buka) api('').then(setDaftar, () => setDaftar([]));
+  }
+
+  async function bukaNotif(n: Notif) {
+    if (!n.is_read) await api(`/${n.id}/read`, 'PATCH').catch(() => {});
+    location.assign(`/katalog/${n.report_id}`);
+  }
+
+  async function bacaSemua() {
+    await api('/read-all', 'PATCH').catch(() => {});
+    setBelum(0);
+    setDaftar((d) => d?.map((n) => ({ ...n, is_read: true })) ?? d);
+  }
+
+  return (
+    <div className="lonceng">
+      <button
+        type="button"
+        className="tombol-lonceng"
+        aria-label={belum ? `Notifikasi, ${belum} belum dibaca` : 'Notifikasi'}
+        aria-expanded={buka}
+        onClick={toggle}
+      >
+        <Ikon d={LONCENG} ukuran={17} tebal={2} />
+        {belum > 0 && <span className="lencana">{belum > 9 ? '9+' : belum}</span>}
+      </button>
+      {buka && (
+        <div className="panel-notif" role="dialog" aria-label="Notifikasi">
+          <div className="kepala-notif">
+            <b>Notifikasi</b>
+            {belum > 0 && (
+              <button type="button" className="tautan" onClick={bacaSemua}>
+                Tandai semua dibaca
+              </button>
+            )}
+          </div>
+          {daftar === null ? (
+            <p className="notif-kosong">Memuat…</p>
+          ) : daftar.length === 0 ? (
+            <p className="notif-kosong">Belum ada notifikasi. Kamu dikabari di sini kalau ada barang yang mirip dengan laporanmu.</p>
+          ) : (
+            <ul>
+              {daftar.map((n) => (
+                <li key={n.id}>
+                  <button type="button" className={n.is_read ? '' : 'baru'} onClick={() => bukaNotif(n)}>
+                    <span>{n.message}</span>
+                    <small>{waktuRelatif(n.createdAt)}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
