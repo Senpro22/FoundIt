@@ -470,6 +470,7 @@ function StatusKlaimView({ klaim, k }: { klaim: Klaim; k: Konteks | null }) {
                 <div className="kode-serah">
                   <span>Kode serah terima</span>
                   <strong>{klaim.kode_serah_terima ?? '-'}</strong>
+                  {klaim.kode_serah_terima && <button type="button" className="tombol netral kecil" onClick={async () => { try { await navigator.clipboard.writeText(klaim.kode_serah_terima!); } catch { window.alert('Salin kode secara manual.'); } }}>Salin kode</button>}
                 </div>
                 <dl className="grup-isi bergaris">
                   <div className="baris">
@@ -632,6 +633,7 @@ export default function KlaimKepemilikan() {
           );
         }
 
+        if (temuan.ketersediaan === 'menunggu_pengambilan') throw new Error('Barang sedang menunggu pengambilan. Cek Riwayat Klaim jika sudah mengajukan klaim.');
         const hilang = match
           ? laporan.find(
               (l) => l.id === match.lost_report_id

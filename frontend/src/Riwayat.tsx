@@ -126,10 +126,12 @@ export default function Riwayat() {
                   {l.status === 'pending' && l.tipe === 'ditemukan' && (
                     <p className="meta">Serahkan barangnya ke petugas SGLC lantai 2 supaya laporan bisa disetujui.</p>
                   )}
-                  {l.status === 'disetujui' && (
+                  {l.ketersediaan === 'selesai' && <p className="meta">Barang sudah diserahkan kepada pemilik.</p>}
+                  {l.ketersediaan === 'menunggu_pengambilan' && <p className="meta">Menunggu pengambilan oleh pemilik.</p>}
+                  {l.status === 'disetujui' && l.ketersediaan !== 'selesai' && (
                     <div className="aksi">
                       <a className="tombol netral kecil" href={`/katalog/${l.id}`}>
-                        Lihat kecocokan
+                        {l.tipe === 'hilang' ? 'Lihat kecocokan' : 'Lihat detail'}
                       </a>
                     </div>
                   )}

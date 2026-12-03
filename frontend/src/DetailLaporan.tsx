@@ -10,7 +10,8 @@ import {
   type Kecocokan,
   type Match,
 } from './detailLogic';
-import { AMBANG_TAMPIL, AMBANG_TINGGI } from './konstanta';
+import { AMBANG_TAMPIL, AMBANG_SEDANG } from './konstanta';
+import { ambilSesi, fetchAuth, bacaJson, keMasuk } from './sesi';
 import { BASE, Banner, Cincin, FotoBarang, Kerangka, pesanGagal } from './bersama';
 import { CARI, CENTANG, CHEVRON, GEMBOK, Ikon, KILAU, PANAH_KIRI, SILANG } from './ikon';
 
@@ -93,7 +94,7 @@ function Bandingkan({ saya, k, tolak }: { saya: LaporanDetail; k: Kecocokan; tol
   const baris = [
     ...[
       { nama: 'Kemiripan foto', nilai: k.foto },
-      { nama: 'Kemiripan deskripsi', nilai: k.deskripsi },
+      { nama: 'Kemiripan teks dan atribut', nilai: k.deskripsi },
     ]
       .filter((s): s is { nama: string; nilai: number } => s.nilai != null)
       .map((s) => ({ nama: s.nama, teks: `${s.nilai}%`, sama: s.nilai >= AMBANG_TAMPIL })),
@@ -154,8 +155,15 @@ function Bandingkan({ saya, k, tolak }: { saya: LaporanDetail; k: Kecocokan; tol
 
 function BagianCocok({ l, daftar, gagal, muatUlang }: { l: LaporanDetail; daftar: Kecocokan[] | null; gagal: string | null; muatUlang: () => void }) {
   const [pilih, setPilih] = useState<number | null>(null);
-  // "Bukan barang saya" untuk sementara hanya menyembunyikan baris di sesi ini. Simpan ke backend
-  // (ubah status match jadi "ditolak") setelah endpoint-nya tersedia.
+  const [gagalTolak, setGagalTolak] = useState<string | null>(null);
+  async function tolakMatch(id: number) {
+    if (!ambilSesi()) { keMasuk(); return; }
+    try {
+      await bacaJson(await fetchAuth(`${BASE}/api/matches/${id}/dismiss`, {method: 'PATCH'}));
+      setDisembunyikan(s => [...s, id]);
+      setGagalTolak(null);
+    } catch (err) { setGagalTolak(pesanGagal(err as Error)); }
+  }
   const [disembunyikan, setDisembunyikan] = useState<number[]>([]);
   const terlihat = (daftar ?? []).filter((k) => !disembunyikan.includes(k.match.id));
   const kondisi = kondisiCocok(l, terlihat.length);
@@ -205,7 +213,8 @@ function BagianCocok({ l, daftar, gagal, muatUlang }: { l: LaporanDetail; daftar
               Skor dihitung AI dari foto, deskripsi, lokasi, dan waktu. Skor di bawah {AMBANG_TAMPIL}% tidak ditampilkan.
             </p>
           </div>
-          <Bandingkan saya={l} k={dipilih} tolak={() => setDisembunyikan((s) => [...s, dipilih.match.id])} />
+          {gagalTolak && <p role="alert">{gagalTolak}</p>}
+          <Bandingkan saya={l} k={dipilih} tolak={() => void tolakMatch(dipilih.match.id)} />
         </>
       ) : kondisi === 'menunggu' ? (
         <div className="kartu kosong" role="status">
@@ -235,7 +244,7 @@ function BagianCocok({ l, daftar, gagal, muatUlang }: { l: LaporanDetail; daftar
               <h3>Belum ada {lawan} yang mirip</h3>
               <p>
                 Laporanmu tetap aktif. Setiap ada laporan {lawan} baru, FoundIt mencocokkannya otomatis dan mengirim notifikasi
-                kalau skornya {AMBANG_TINGGI}% ke atas.
+                kalau skornya {AMBANG_SEDANG}% ke atas.
               </p>
               <a className="tombol netral" href="/katalog">
                 Cari sendiri di katalog
@@ -325,9 +334,8 @@ function TampilanTemuan({ l }: { l: LaporanDetail }) {
         <div className="kartu kartu-klaim">
           <b>Ini barangmu?</b>
           <p>Ajukan klaim dengan foto KTM dan jawaban verifikasi. Petugas akan mengecek sebelum serah terima.</p>
-          <a className="tombol utama penuh" href={`/klaim?temuan=${l.id}`}>
-            Ajukan klaim
-          </a>
+          {l.ketersediaan === 'menunggu_pengambilan' ? <p role="status">Barang sedang menunggu pengambilan oleh pemilik yang telah diverifikasi.</p> : <a className="tombol utama penuh" href={`/klaim?temuan=${l.id}`}>Ajukan klaim</a>}
+          {ambilSesi() && <a className="tombol netral penuh" href="/riwayat?tab=klaim">Lihat Klaim Saya</a>}
         </div>
         <p className="lapor-dulu">
           Belum lapor kehilangan? <a href="/lapor">Buat laporan ›</a>

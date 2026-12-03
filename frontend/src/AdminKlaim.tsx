@@ -96,7 +96,7 @@ export default function AdminKlaim() {
     try {
       const [k, l] = await Promise.all([
         fetchAuth(`${API}?status=${f}`).then((r) => bacaJson<Klaim[]>(r)),
-        fetch(BASE + '/api/reports').then((r) => bacaJson<Laporan[]>(r)).catch(() => []),
+        fetchAuth(BASE + '/api/admin/reports').then((r) => bacaJson<Laporan[]>(r)).catch(() => []),
       ]);
       setKlaim(k);
       setLaporan(Object.fromEntries(l.map((x) => [x.id, x])));
@@ -298,7 +298,7 @@ export default function AdminKlaim() {
                             <button type="button" className="tombol bahaya" onClick={() => setAksi({ id: k.id, jenis: 'tolak', isi: '' })}>
                               Tolak
                             </button>
-                            <button type="button" className="tombol utama" onClick={() => setAksi({ id: k.id, jenis: 'setujui', isi: '' })}>
+                            <button type="button" className="tombol utama" onClick={() => setAksi({ id: k.id, jenis: 'setujui', isi: 'Ruang Unit Layanan Terpadu (ULT), lantai 2 Gedung SGLC' })}>
                               Setujui
                             </button>
                           </>

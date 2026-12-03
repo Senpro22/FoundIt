@@ -1,5 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
+const { Op } = require('sequelize');
+const { rateLimit } = require('express-rate-limit');
 const path = require('path');
 
 const Claim = require('../models/claim');
@@ -160,7 +162,7 @@ router.get('/:id/evidence/:index', async (req, res) => {
 
 // Menyetujui klaim
 router.patch('/:id/approve', async (req, res) => {
-  const lokasi = req.body?.lokasi_pengambilan;
+  const lokasi = req.body?.lokasi_pengambilan ?? 'Ruang Unit Layanan Terpadu (ULT), lantai 2 Gedung SGLC';
 
   if (
     typeof lokasi !== 'string' ||
@@ -214,7 +216,7 @@ router.patch('/:id/approve', async (req, res) => {
       transaction: t,
     });
 
-    if (accepted) return { status: 409 };
+    if (accepted) return { status: 409, error: 'Barang ini sudah memiliki klaim yang disetujui.' };
 
     await claim.update({
       status: 'diterima',
@@ -226,10 +228,11 @@ router.patch('/:id/approve', async (req, res) => {
           .toUpperCase(),
     }, { transaction: t });
 
-    return {
-      status: 200,
-      id: claim.id,
-    };
+    const others = await Claim.findAll({where: {found_report_id: claim.found_report_id, id: {[Op.ne]: claim.id}, status: 'menunggu'}, transaction: t, lock: t.LOCK.UPDATE});
+    for (const other of others) {
+      await other.update({status: 'ditolak', alasan_tolak: 'Petugas telah menyetujui klaim lain untuk barang ini.'}, {transaction: t});
+    }
+    return {status: 200, id: claim.id, rejected: others.map(other => other.id)};
   });
 
   if (result.status === 404) {
@@ -240,11 +243,11 @@ router.patch('/:id/approve', async (req, res) => {
 
   if (result.status === 409) {
     return res.status(409).json({
-      error: 'Klaim tidak dapat disetujui.',
+      error: result.error || 'Klaim sudah diproses atau laporan tidak tersedia.',
     });
   }
 
-  await kirimKeputusanKlaim(result.id);
+  await Promise.allSettled([result.id, ...result.rejected].map(kirimKeputusanKlaim));
 
   res.json({
     id: result.id,
@@ -293,7 +296,8 @@ router.patch('/:id/reject', async (req, res) => {
 });
 
 // Konfirmasi serah terima
-router.patch('/:id/handover', async (req, res) => {
+const handoverLimit = rateLimit({windowMs: 15 * 60 * 1000, limit: 10, keyGenerator: req => String(req.user.id) + ':' + req.params.id, skipSuccessfulRequests: true, message: {error: 'Terlalu banyak percobaan kode. Coba lagi dalam 15 menit.'}});
+router.patch('/:id/handover', handoverLimit, async (req, res) => {
   const kode = req.body?.kode_serah_terima;
 
   if (typeof kode !== 'string' || !kode.trim()) {
@@ -308,7 +312,7 @@ router.patch('/:id/handover', async (req, res) => {
     where: {
       id: Number(req.params.id),
       status: 'diterima',
-      kode_serah_terima: kode.trim(),
+      kode_serah_terima: kode.trim().toUpperCase(),
       diserahkan_at: null,
     },
   });

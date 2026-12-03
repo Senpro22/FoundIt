@@ -1,4 +1,5 @@
 const { Op } = require('sequelize');
+const {availabilityMap} = require('./itemAvailability');
 
 const Report = require('../models/report');
 const Match = require('../models/match');
@@ -48,7 +49,9 @@ async function computeMatches(reportId) {
   const oppositeType =
     source.tipe === 'hilang' ? 'ditemukan' : 'hilang';
 
-  const candidates = await Report.findAll({
+  const availability = await availabilityMap();
+  if (availability.has(source.id)) throw Object.assign(new Error('Barang sudah memiliki klaim disetujui.'), {status: 409});
+  const allCandidates = await Report.findAll({
     where: {
       tipe: oppositeType,
       status: 'disetujui',
@@ -56,6 +59,7 @@ async function computeMatches(reportId) {
     },
   });
 
+  const candidates = allCandidates.filter(report => !availability.has(report.id));
   const results = [];
   const errors = [];
 
@@ -128,7 +132,7 @@ async function computeMatches(reportId) {
 
       // Buat notifikasi jika kecocokan tinggi
       try {
-        await createMatchNotification(match, lost);
+        if (!(await availabilityMap()).has(found.id)) await createMatchNotification(match, lost);
       } catch (err) {
         console.error(
           'Create match notification failed:',
