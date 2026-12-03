@@ -7,6 +7,7 @@ export type Laporan = {
   tipe: Tipe;
   kategori: string;
   lokasi: string;
+  lokasi_detail?: string | null;
   waktu_kejadian: string;
   deskripsi: string | null;
   foto_url: string | null;
@@ -25,6 +26,13 @@ export type Filter = {
 };
 
 export const FILTER_AWAL: Filter = { tipe: 'semua', kategori: '', lokasi: '', rentang: 'semua', kata: '' };
+
+// "Lainnya" diganti detailnya; gedung lain ditambah detail kalau ada.
+export function lokasiLengkap(l: { lokasi: string; lokasi_detail?: string | null }) {
+  const detail = l.lokasi_detail?.trim();
+  if (!detail) return l.lokasi;
+  return l.lokasi === 'Lainnya' ? detail : `${l.lokasi}, ${detail}`;
+}
 
 const JAM = 60 * 60 * 1000;
 const BATAS: Record<Exclude<Rentang, 'semua'>, number> = { '24j': 24 * JAM, '7h': 7 * 24 * JAM, '30h': 30 * 24 * JAM };
@@ -52,7 +60,7 @@ export function saring(daftar: Laporan[], f: Filter, now = Date.now()) {
       if (Number.isNaN(t) || now - t > BATAS[f.rentang]) return false;
     }
     if (kata.length) {
-      const teks = normal(`${l.deskripsi ?? ''} ${l.kategori} ${l.lokasi}`);
+      const teks = normal(`${l.deskripsi ?? ''} ${l.kategori} ${lokasiLengkap(l)}`);
       if (!kata.every((k) => teks.includes(k))) return false;
     }
     return true;
