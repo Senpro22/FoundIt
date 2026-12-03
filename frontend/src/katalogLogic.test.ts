@@ -39,8 +39,43 @@ test('filter tipe dan kategori', () => {
 
 test('lokasi "Lainnya" menangkap lokasi bebas di luar daftar', () => {
   assert.equal(cocokLokasi('Parkiran motor FT', 'Lainnya'), true);
-  assert.equal(cocokLokasi('Perpustakaan Pusat', 'Lainnya'), false);
-  assert.deepEqual(ids(saring(data, { ...FILTER_AWAL, lokasi: 'Lainnya' }, now)), [3]);
+  assert.equal(cocokLokasi('Perpustakaan Fakultas Teknik', 'Lainnya'), false);
+  assert.equal(cocokLokasi('SGLC', 'Lainnya'), false);
+  assert.equal(cocokLokasi('Lainnya', 'Lainnya'), true);
+  assert.equal(cocokLokasi('Perpustakaan Pusat', 'Lainnya'), true);
+  assert.deepEqual(ids(saring(data, { ...FILTER_AWAL, lokasi: 'Lainnya' }, now)), [1, 3]);
+});
+
+test('filter mendukung pilihan lokasi Fakultas Teknik', () => {
+  const laporanFT = [
+    lap(1, { lokasi: 'SGLC' }),
+    lap(2, { lokasi: 'ERIC' }),
+    lap(3, { lokasi: 'Departemen Teknik Elektro dan Teknologi Informasi' }),
+    lap(4, { lokasi: 'Lainnya', lokasi_detail: 'Dekat pos satpam' }),
+  ];
+
+  assert.deepEqual(
+    ids(saring(laporanFT, { ...FILTER_AWAL, lokasi: 'SGLC' }, now)),
+    [1]
+  );
+
+  assert.deepEqual(
+    ids(saring(laporanFT, { ...FILTER_AWAL, lokasi: 'ERIC' }, now)),
+    [2]
+  );
+
+  assert.deepEqual(
+    ids(saring(laporanFT, {
+      ...FILTER_AWAL,
+      lokasi: 'Departemen Teknik Elektro dan Teknologi Informasi',
+    }, now)),
+    [3]
+  );
+
+  assert.deepEqual(
+    ids(saring(laporanFT, { ...FILTER_AWAL, lokasi: 'Lainnya' }, now)),
+    [4]
+  );
 });
 
 test('rentang waktu memakai waktu kejadian', () => {

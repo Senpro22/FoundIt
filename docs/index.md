@@ -154,3 +154,7 @@ Sistem melibatkan tiga aktor: **Pengguna** (mahasiswa/dosen/staf), **Admin** (pe
 | Evaluasi & Maintenance | | | | | | | | | | | ■ | ■ |
 
 *Kolom 1-12 merujuk pada pertemuan perkuliahan.*
+
+## Pembaruan implementasi akhir
+
+Diagram dan kontrak implementasi terkini tersedia pada [diagram implementasi](implementation-diagrams.md), [kontrak API](api-contract.md), dan [siklus klaim](claim-lifecycle.md). Diagram gambar sebelumnya merupakan artefak perancangan awal. [Checklist release](release-checklist.md) mencatat pengujian dan verifikasi yang diperlukan sebelum deployment.

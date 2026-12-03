@@ -1,5 +1,5 @@
 // Potongan UI yang dipakai semua halaman: nav, footer, foto barang, cincin skor, pesan error.
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CARI, CENTANG, GRID, Ikon, JAM, KTM, LONCENG, RUMAH, SERU, TAMBAH, ikonKategori, slug } from './ikon';
 import { waktuRelatif } from './katalogLogic';
 import type { Tingkat } from './detailLogic';
@@ -23,6 +23,38 @@ const MENU_ADMIN: typeof MENU = [
 export function Kerangka({ aktif, children }: { aktif?: Menu; children: ReactNode }) {
   const sesi = ambilSesi();
   const menu = !sesi ? MENU : sesi.user.role === 'admin' ? MENU_ADMIN : MENU_MASUK;
+
+  const [profilBuka, setProfilBuka] = useState(false);
+  const [konfirmasiKeluar, setKonfirmasiKeluar] = useState(false);
+
+  const profilRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function klikLuar(e: PointerEvent) {
+      if (
+        profilRef.current &&
+        !profilRef.current.contains(e.target as Node)
+      ) {
+        setProfilBuka(false);
+        setKonfirmasiKeluar(false);
+      }
+    }
+
+    function tekanTombol(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setProfilBuka(false);
+        setKonfirmasiKeluar(false);
+      }
+    }
+
+    document.addEventListener('pointerdown', klikLuar);
+    document.addEventListener('keydown', tekanTombol);
+
+    return () => {
+      document.removeEventListener('pointerdown', klikLuar);
+      document.removeEventListener('keydown', tekanTombol);
+    };
+  }, []);
   return (
     <>
       <header className="nav">
@@ -40,25 +72,127 @@ export function Kerangka({ aktif, children }: { aktif?: Menu; children: ReactNod
           ))}
         </nav>
         <div className="nav-kanan">
-          <a href="/katalog" aria-label="Cari di katalog">
-            <Ikon d={CARI} ukuran={16} tebal={2} />
-          </a>
           {sesi ? (
             <>
               <Lonceng token={sesi.token} />
-              <span className="avatar" title={`${sesi.user.nama} (${sesi.user.email})`} aria-label={`Masuk sebagai ${sesi.user.nama}`}>
-                {inisial(sesi.user.nama)}
-              </span>
-              <button
-                type="button"
-                className="tautan"
-                onClick={() => {
-                  hapusSesi();
-                  location.assign('/');
-                }}
-              >
-                Keluar
-              </button>
+              <div className="profil" ref={profilRef}>
+                <button
+                  type="button"
+                  className="avatar avatar-tombol"
+                  aria-label="Buka menu akun"
+                  aria-expanded={profilBuka}
+                  aria-controls="panel-profil"
+                  title={sesi.user.nama}
+                  onClick={() => {
+                    setProfilBuka((v) => !v);
+                    setKonfirmasiKeluar(false);
+                  }}
+                >
+                  {inisial(sesi.user.nama)}
+                </button>
+
+                {profilBuka && (
+                  <div
+                    id="panel-profil"
+                    className="panel-profil"
+                  >
+                    <div className="profil-identitas">
+                      <span className="avatar avatar-besar">
+                        {inisial(sesi.user.nama)}
+                      </span>
+
+                      <div className="profil-data">
+                        <b>{sesi.user.nama}</b>
+                        <span>{sesi.user.email}</span>
+
+                        <small>
+                          {sesi.user.role === 'admin'
+                            ? 'Petugas / Admin'
+                            : 'Pengguna'}
+                        </small>
+                      </div>
+                    </div>
+
+                    <div className="profil-pemisah" />
+
+                    <a
+                      className="profil-menu"
+                      href={
+                        sesi.user.role === 'admin'
+                          ? '/admin'
+                          : '/riwayat'
+                      }
+                    >
+                      <Ikon
+                        d={sesi.user.role === 'admin' ? GRID : JAM}
+                        ukuran={17}
+                        tebal={1.8}
+                      />
+
+                      {sesi.user.role === 'admin'
+                        ? 'Dashboard Admin'
+                        : 'Riwayat Saya'}
+                    </a>
+
+                    <div className="profil-pemisah" />
+
+                    {!konfirmasiKeluar ? (
+                      <button
+                        type="button"
+                        className="profil-menu profil-keluar"
+                        onClick={() => setKonfirmasiKeluar(true)}
+                      >
+                        <svg
+                          width="17"
+                          height="17"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M10 17l5-5-5-5" />
+                          <path d="M15 12H3" />
+                          <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5" />
+                        </svg>
+
+                        Keluar dari akun
+                     </button>
+                    ) : (
+                      <div className="profil-konfirmasi">
+                        <b>Keluar dari akun?</b>
+
+                        <p>
+                          Kamu dapat masuk kembali kapan saja.
+                        </p>
+
+                        <div className="profil-aksi">
+                          <button
+                            type="button"
+                            className="tombol netral kecil"
+                            onClick={() => setKonfirmasiKeluar(false)}
+                          >
+                            Batal
+                          </button>
+
+                          <button
+                            type="button"
+                            className="tombol keluar-konfirmasi kecil"
+                            onClick={() => {
+                              hapusSesi();
+                              location.assign('/');
+                            }}
+                          >
+                            Keluar
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </>
           ) : (
             <a className="tautan" href="/masuk">
@@ -83,7 +217,15 @@ export function Kerangka({ aktif, children }: { aktif?: Menu; children: ReactNod
   );
 }
 
-type Notif = { id: number; report_id: number; message: string; is_read: boolean; createdAt: string };
+type Notif = {
+  id: number;
+  report_id: number;
+  claim_id?: number | null;
+  type?: string;
+  message: string;
+  is_read: boolean;
+  createdAt: string;
+};
 
 // Lonceng notifikasi kecocokan. Pakai fetch biasa (bukan fetchAuth) supaya token kedaluwarsa
 // tidak melempar pengguna ke halaman masuk dari halaman publik; kalau gagal, lonceng diam saja.
@@ -97,8 +239,50 @@ function Lonceng({ token }: { token: string }) {
     );
 
   useEffect(() => {
-    api('/unread-count').then((b: { unread_count: number }) => setBelum(b.unread_count), () => {});
-  }, [token]);
+    let aktif = true;
+
+    async function refresh() {
+      try {
+        const hasil = await api('/unread-count');
+
+        if (aktif) {
+          setBelum(hasil.unread_count);
+        }
+
+        if (buka) {
+          const notifikasi = await api('');
+
+          if (aktif) {
+            setDaftar(notifikasi);
+          }
+        }
+
+      } catch {
+        // Pertahankan data sebelumnya
+        // jika jaringan sementara bermasalah.
+      }
+    }
+
+    void refresh();
+
+    const interval = window.setInterval(
+      refresh,
+      10000
+    );
+
+    window.addEventListener('focus', refresh);
+
+    return () => {
+      aktif = false;
+
+      window.clearInterval(interval);
+
+      window.removeEventListener(
+        'focus',
+        refresh
+      );
+    };
+  }, [token, buka]);
 
   function toggle() {
     setBuka(!buka);
@@ -106,14 +290,53 @@ function Lonceng({ token }: { token: string }) {
   }
 
   async function bukaNotif(n: Notif) {
-    if (!n.is_read) await api(`/${n.id}/read`, 'PATCH').catch(() => {});
-    location.assign(`/katalog/${n.report_id}`);
+    if (!n.is_read) {
+      await api(`/${n.id}/read`, 'PATCH')
+        .catch(() => {});
+    }
+
+    switch (n.type) {
+      case 'new_report':
+        location.assign('/admin');
+        break;
+
+      case 'new_claim':
+        location.assign('/admin/klaim');
+        break;
+
+      case 'claim_approved':
+      case 'claim_rejected':
+      case 'claim_completed':
+        location.assign(
+          n.claim_id
+            ? `/klaim/${n.claim_id}`
+            : '/riwayat?tab=klaim'
+        );
+        break;
+
+      default:
+        location.assign(
+          `/katalog/${n.report_id}`
+        );
+    }
   }
 
   async function bacaSemua() {
-    await api('/read-all', 'PATCH').catch(() => {});
-    setBelum(0);
-    setDaftar((d) => d?.map((n) => ({ ...n, is_read: true })) ?? d);
+    try {
+      await api('/read-all', 'PATCH');
+
+      setBelum(0);
+
+      setDaftar(
+        (d) =>
+          d?.map((n) => ({
+            ...n,
+            is_read: true,
+          })) ?? d
+      );
+    } catch {
+      // Jangan ubah status lokal jika API gagal.
+    }
   }
 
   return (
@@ -141,7 +364,7 @@ function Lonceng({ token }: { token: string }) {
           {daftar === null ? (
             <p className="notif-kosong">Memuat…</p>
           ) : daftar.length === 0 ? (
-            <p className="notif-kosong">Belum ada notifikasi. Kamu dikabari di sini kalau ada barang yang mirip dengan laporanmu.</p>
+            <p className="notif-kosong">Belum ada notifikasi baru. Informasi laporan dan aktivitas klaim akan muncul di sini.</p>
           ) : (
             <ul>
               {daftar.map((n) => (

@@ -6,6 +6,7 @@ import { bacaJson, fetchAuth } from './sesi';
 import { SERU, TAMBAH, Ikon } from './ikon';
 import { nomor } from './detailLogic';
 import { lokasiLengkap, waktuRelatif, type Laporan } from './katalogLogic';
+import RiwayatKlaim from './RiwayatKlaim';
 
 type LaporanSaya = Laporan & { alasan_tolak: string | null };
 
@@ -16,6 +17,11 @@ const LABEL_STATUS: Record<string, string> = {
 };
 
 export default function Riwayat() {
+  const [tab, setTab] = useState<'laporan' | 'klaim'>(
+    new URLSearchParams(location.search).get('tab') === 'klaim'
+      ? 'klaim'
+      : 'laporan'
+  );
   const [laporan, setLaporan] = useState<LaporanSaya[] | null>(null);
   const [gagal, setGagal] = useState<string | null>(null);
 
@@ -29,11 +35,54 @@ export default function Riwayat() {
     <Kerangka aktif="riwayat">
       <main>
         <div>
-          <h1>Riwayat Laporan</h1>
-          <p className="sub">Semua laporan yang pernah kamu kirim, termasuk yang masih menunggu moderasi admin.</p>
+          <h1>Riwayat</h1>
+
+          <p className="sub">
+            Pantau laporan barang dan pengajuan klaimmu di sini.
+          </p>
         </div>
 
-        {gagal ? (
+        <div
+          className="segmented"
+          role="group"
+          aria-label="Jenis riwayat"
+        >
+          <button
+            type="button"
+            aria-selected={tab === 'laporan'}
+            aria-pressed={tab === 'laporan'}
+            onClick={() => {
+              setTab('laporan');
+              history.replaceState(
+                null,
+                '',
+                '/riwayat?tab=laporan'
+              );
+            }}
+          >
+            Laporan Saya
+          </button>
+
+          <button
+            type="button"
+            aria-selected={tab === 'klaim'}
+            aria-pressed={tab === 'klaim'}
+            onClick={() => {
+              setTab('klaim');
+              history.replaceState(
+                null,
+                '',
+                '/riwayat?tab=klaim'
+              );
+            }}
+          >
+            Klaim Saya
+          </button>
+        </div>
+
+        {tab === 'klaim' ? (
+          <RiwayatKlaim />
+        ) : gagal ? (
           <Banner judul="Riwayat gagal dimuat">{gagal}</Banner>
         ) : laporan === null ? (
           <ul className="antrean" aria-busy="true" aria-label="Memuat riwayat">
@@ -75,12 +124,14 @@ export default function Riwayat() {
                     </p>
                   )}
                   {l.status === 'pending' && l.tipe === 'ditemukan' && (
-                    <p className="meta">Serahkan barangnya ke petugas SGLC lantai 3 supaya laporan bisa disetujui.</p>
+                    <p className="meta">Serahkan barangnya ke petugas SGLC lantai 2 supaya laporan bisa disetujui.</p>
                   )}
-                  {l.status === 'disetujui' && (
+                  {l.ketersediaan === 'selesai' && <p className="meta">Barang sudah diserahkan kepada pemilik.</p>}
+                  {l.ketersediaan === 'menunggu_pengambilan' && <p className="meta">Menunggu pengambilan oleh pemilik.</p>}
+                  {l.status === 'disetujui' && l.ketersediaan !== 'selesai' && (
                     <div className="aksi">
                       <a className="tombol netral kecil" href={`/katalog/${l.id}`}>
-                        Lihat kecocokan
+                        {l.tipe === 'hilang' ? 'Lihat kecocokan' : 'Lihat detail'}
                       </a>
                     </div>
                   )}

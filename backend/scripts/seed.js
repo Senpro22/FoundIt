@@ -15,6 +15,8 @@ const User = require('../models/user');
 const Report = require('../models/report');
 const Match = require('../models/match');
 const Claim = require('../models/claim');
+const Notification = require('../models/notification');
+const EmailDelivery = require('../models/emailDelivery');
 
 const FOTO_SEED = path.resolve(__dirname, '../seed/foto');
 const UPLOADS = path.resolve(__dirname, '../uploads');
@@ -28,29 +30,29 @@ const USERS = [
 
 // jam = berapa jam lalu kejadiannya.
 const REPORTS = [
-  { key: 'dompet-temuan', oleh: 'budi', tipe: 'ditemukan', kategori: 'Dompet & Kartu', lokasi: 'Perpustakaan Pusat', jam: 2, foto: 'dompet.webp', status: 'disetujui',
+  { key: 'dompet-temuan', oleh: 'budi', tipe: 'ditemukan', kategori: 'Dompet & Kartu', lokasi: 'Perpustakaan Fakultas Teknik', jam: 2, foto: 'dompet.webp', status: 'disetujui',
     deskripsi: 'Dompet kulit coklat ditemukan di meja lantai 2 dekat stopkontak. Isi tidak dibuka.' },
-  { key: 'dompet-rina', oleh: 'rina', tipe: 'hilang', kategori: 'Dompet & Kartu', lokasi: 'Perpustakaan Pusat', jam: 3, foto: 'dompet-pemilik.webp', status: 'disetujui',
+  { key: 'dompet-rina', oleh: 'rina', tipe: 'hilang', kategori: 'Dompet & Kartu', lokasi: 'Perpustakaan Fakultas Teknik', jam: 3, foto: 'dompet-pemilik.webp', status: 'disetujui',
     deskripsi: 'Dompet kulit coklat, isi KTM atas nama Rina A. dan kartu e-money.' },
   { key: 'iphone-temuan', oleh: 'budi', tipe: 'ditemukan', kategori: 'Elektronik', lokasi: 'Kantin Fakultas Teknik', jam: 5, foto: 'iphone.webp', status: 'disetujui',
     deskripsi: 'iPhone 13 biru, casing bening, layar retak di pojok kanan atas.' },
-  { key: 'payung', oleh: 'rina', tipe: 'hilang', kategori: 'Lainnya', lokasi: 'Gedung Kuliah Umum', jam: 26, foto: 'payung.webp', status: 'disetujui',
+  { key: 'payung', oleh: 'rina', tipe: 'hilang', kategori: 'Lainnya', lokasi: 'SGLC', jam: 26, foto: 'payung.webp', status: 'disetujui',
     deskripsi: 'Payung lipat hitam merek Fibrella, ada tali pengikat di gagangnya.' },
-  { key: 'kunci-motor', oleh: 'budi', tipe: 'ditemukan', kategori: 'Kunci', lokasi: 'Masjid Kampus', jam: 30, foto: 'kunci-motor.webp', status: 'disetujui',
+  { key: 'kunci-motor', oleh: 'budi', tipe: 'ditemukan', kategori: 'Kunci', lokasi: 'Masjid Fakultas Teknik', jam: 30, foto: 'kunci-motor.webp', status: 'disetujui',
     deskripsi: 'Kunci motor Honda dengan gantungan boneka beruang.' },
   { key: 'ktm', oleh: 'budi', tipe: 'ditemukan', kategori: 'Dokumen', lokasi: 'Perpustakaan Fakultas Teknik', jam: 70, foto: 'ktm.webp', status: 'disetujui',
     deskripsi: 'KTM atas nama Sari P., ditemukan di meja baca.' },
-  { key: 'earbuds', oleh: 'budi', tipe: 'ditemukan', kategori: 'Elektronik', lokasi: 'Perpustakaan Pusat', jam: 75, foto: 'earbuds.webp', status: 'disetujui',
+  { key: 'earbuds', oleh: 'budi', tipe: 'ditemukan', kategori: 'Elektronik', lokasi: 'Perpustakaan Fakultas Teknik', jam: 75, foto: 'earbuds.webp', status: 'disetujui',
     deskripsi: 'Earbuds putih dalam case, satu sisi ada stiker bintang.' },
-  { key: 'totebag', oleh: 'rina', tipe: 'hilang', kategori: 'Tas', lokasi: 'Gedung Kuliah Umum', jam: 96, foto: 'totebag.webp', status: 'disetujui',
+  { key: 'totebag', oleh: 'rina', tipe: 'hilang', kategori: 'Tas', lokasi: 'SGLC', jam: 96, foto: 'totebag.webp', status: 'disetujui',
     deskripsi: 'Tote bag kanvas krem berisi buku Kalkulus dan binder biru.' },
   { key: 'jaket', oleh: 'budi', tipe: 'ditemukan', kategori: 'Pakaian', lokasi: 'Kantin Fakultas Teknik', jam: 140, foto: 'jaket.webp', status: 'disetujui',
     deskripsi: 'Jaket denim biru ukuran M, tertinggal di kursi kantin.' },
   { key: 'iphone-hilang', oleh: 'rina', tipe: 'hilang', kategori: 'Elektronik', lokasi: 'Kantin Fakultas Teknik', jam: 6, foto: null, status: 'pending',
     deskripsi: 'iPhone 13 biru, casing bening.' },
-  { key: 'kunci-kos', oleh: 'budi', tipe: 'ditemukan', kategori: 'Kunci', lokasi: 'Perpustakaan Pusat', jam: 8, foto: 'kunci-kos.webp', status: 'pending',
+  { key: 'kunci-kos', oleh: 'budi', tipe: 'ditemukan', kategori: 'Kunci', lokasi: 'Perpustakaan Fakultas Teknik', jam: 8, foto: 'kunci-kos.webp', status: 'pending',
     deskripsi: 'Kunci kos dua buah dengan gantungan karet.' },
-  { key: 'map', oleh: 'rina', tipe: 'hilang', kategori: 'Dokumen', lokasi: 'Masjid Kampus', jam: 9, foto: 'map.webp', status: 'pending',
+  { key: 'map', oleh: 'rina', tipe: 'hilang', kategori: 'Dokumen', lokasi: 'Masjid Fakultas Teknik', jam: 9, foto: 'map.webp', status: 'pending',
     deskripsi: 'Map biru berisi berkas KP.' },
   { key: 'tes', oleh: 'rina', tipe: 'hilang', kategori: 'Lainnya', lokasi: 'Kantin Fakultas Teknik', jam: 12, foto: null, status: 'ditolak',
     deskripsi: 'tes', alasan_tolak: 'Deskripsi terlalu singkat untuk dicocokkan.' },
@@ -77,6 +79,8 @@ async function seed() {
     const lamaReports = await Report.findAll({ where: { user_id: lama.map((u) => u.id) }, attributes: ['id'], transaction });
     const idLama = lamaReports.map((r) => r.id);
     if (idLama.length) {
+      await Notification.destroy({where: {report_id: idLama}, transaction});
+      await EmailDelivery.destroy({where: {report_id: idLama}, transaction});
       await Match.destroy({ where: { [Op.or]: [{ lost_report_id: idLama }, { found_report_id: idLama }] }, transaction });
       await Claim.destroy({ where: { found_report_id: idLama }, transaction });
       await Report.destroy({ where: { id: idLama }, transaction });

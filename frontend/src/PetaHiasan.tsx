@@ -1,21 +1,88 @@
-// Peta ilustrasi di Beranda. Hiasan saja: data contoh statis, tanpa lokasi atau jarak asli.
-// Tetap bisa digeser, di-zoom, dan pin-nya bisa dipilih supaya terasa hidup.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { CARI, CHEVRON, IKON, Ikon, KURANG, LOKASI_SAYA, PAYUNG, TAMBAH } from './ikon';
+// Peta ilustrasi interaktif FoundIt.
+// Data barang berasal dari database.
+// Posisi pin hanya ilustrasi, bukan lokasi geografis.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { CARI, CHEVRON, Ikon, KURANG, LOKASI_SAYA, TAMBAH, ikonKategori, slug } from './ikon';
+import { BASE, FotoBarang } from './bersama';
+import {
+  FILTER_AWAL,
+  judulKartu,
+  lokasiLengkap,
+  waktuRelatif,
+  saring,
+  terbaruDulu,
+  type Laporan,
+} from './katalogLogic';
 
-type Status = 'ditemukan' | 'hilang' | 'diklaim';
-type Barang = { id: string; nama: string; ikon: string; warna: string; foto: string; status: Status; gedung: string; waktu: string; x: number; y: number; besar?: boolean };
+type Status = 'ditemukan' | 'hilang';
 
-// x, y = titik tengah pin dalam koordinat desain Figma (panel peta 800×600).
-const BARANG: Barang[] = [
-  { id: 'dompet', warna: 'dompet', foto: '/contoh/dompet.webp', nama: 'Dompet kulit coklat', ikon: IKON['Dompet & Kartu'], status: 'ditemukan', gedung: 'Perpustakaan Pusat', waktu: '2 jam lalu', x: 360, y: 262, besar: true },
-  { id: 'iphone', warna: 'elektronik', foto: '/contoh/iphone.webp', nama: 'iPhone 13 biru', ikon: IKON.Elektronik, status: 'ditemukan', gedung: 'Kantin Fakultas Teknik', waktu: '5 jam lalu', x: 182, y: 172 },
-  { id: 'payung', warna: 'lainnya', foto: '/contoh/payung.webp', nama: 'Payung lipat hitam', ikon: PAYUNG, status: 'hilang', gedung: 'Gedung Kuliah Umum', waktu: 'kemarin', x: 632, y: 272 },
-  { id: 'kunci', warna: 'kunci', foto: '/contoh/kunci.webp', nama: 'Kunci motor', ikon: IKON.Kunci, status: 'ditemukan', gedung: 'Masjid Kampus', waktu: 'kemarin', x: 322, y: 502 },
-  { id: 'ktm', warna: 'dokumen', foto: '/contoh/ktm.webp', nama: 'KTM a.n. Sari P.', ikon: IKON.Dokumen, status: 'diklaim', gedung: 'Perpustakaan Fakultas Teknik', waktu: '2 hari lalu', x: 782, y: 192 },
+type Barang = {
+  id: string;
+  nama: string;
+  ikon: string;
+  warna: string;
+  status: Status;
+  gedung: string;
+  waktu: string;
+  x: number;
+  y: number;
+  besar?: boolean;
+  laporan: Laporan;
+};
+
+const LABEL: Record<Status, string> = {
+  ditemukan: 'Ditemukan',
+  hilang: 'Dilaporkan hilang',
+};
+
+// Titik pin pada peta ilustrasi.
+// Tidak merepresentasikan koordinat geografis.
+const TITIK_PIN = [
+  { x: 360, y: 262 },
+  { x: 182, y: 172 },
+  { x: 632, y: 272 },
+  { x: 322, y: 502 },
+  { x: 680, y: 192 },
+  { x: 150, y: 350 },
+  { x: 540, y: 460 },
+  { x: 420, y: 110 },
 ];
-const LABEL: Record<Status, string> = { ditemukan: 'Ditemukan', hilang: 'Dilaporkan hilang', diklaim: 'Sedang diklaim' };
-const SAYA = { x: 460, y: 340 };
+
+const PUSAT = { x: 400, y: 300 };
+
+function buatBarang(daftar: Laporan[]): Barang[] {
+  const terpakai = new Set<number>();
+
+  return daftar.map((l, index) => {
+    let posisi = l.id % TITIK_PIN.length;
+
+    // Hindari pin bertumpuk pada titik yang sama.
+    while (
+      terpakai.has(posisi) &&
+      terpakai.size < TITIK_PIN.length
+    ) {
+      posisi = (posisi + 1) % TITIK_PIN.length;
+    }
+
+    terpakai.add(posisi);
+
+    const titik = TITIK_PIN[posisi];
+
+    return {
+      id: String(l.id),
+      nama: judulKartu(l, 40),
+      ikon: ikonKategori(l.kategori),
+      warna: slug(l.kategori),
+      status: l.tipe,
+      gedung: lokasiLengkap(l),
+      waktu: waktuRelatif(l.waktu_kejadian),
+      x: titik.x,
+      y: titik.y,
+      besar: index === 0,
+      laporan: l,
+    };
+  });
+}
 
 // Dunia peta lebih besar dari panel supaya ada ruang digeser. Isi desain diletakkan di offset O.
 const DUNIA = { w: 1000, h: 760 };
@@ -27,16 +94,57 @@ type Kamera = { x: number; y: number; z: number };
 export default function PetaHiasan() {
   const [tipe, setTipe] = useState<'semua' | 'hilang' | 'ditemukan'>('semua');
   const [kata, setKata] = useState('');
-  const [pilih, setPilih] = useState('dompet');
+  const [pilih, setPilih] = useState('');
+  const [laporan, setLaporan] = useState<Laporan[]>([]);
+  const [memuat, setMemuat] = useState(true);
+  const [gagal, setGagal] = useState(false);
   const [kamera, setKamera] = useState<Kamera>({ x: -O.x, y: -O.y, z: 1 });
   const [geser, setGeser] = useState(false);
   const layar = useRef<HTMLDivElement>(null);
   const ukuran = useRef({ w: 800, h: 600 });
   const tarik = useRef<{ id: number; x: number; y: number; kx: number; ky: number; jalan: boolean } | null>(null);
 
-  const cocokTipe = (b: Barang) => tipe === 'semua' || (tipe === 'hilang' ? b.status === 'hilang' : b.status !== 'hilang');
-  const q = kata.trim().toLowerCase();
-  const daftar = BARANG.filter((b) => cocokTipe(b) && b.nama.toLowerCase().includes(q));
+  useEffect(() => {
+    const ctrl = new AbortController();
+
+    fetch(`${BASE}/api/reports?status=disetujui`, {
+      signal: ctrl.signal,
+    })
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error('Laporan gagal dimuat');
+        }
+        return res.json() as Promise<Laporan[]>;
+      })
+      .then((data) => {
+        setLaporan(
+          data
+            .filter((l) => l.status === 'disetujui')
+            .sort(terbaruDulu)
+        );
+
+        setMemuat(false);
+      })
+      .catch((err: Error) => {
+        if (err.name !== 'AbortError') {
+          setGagal(true);
+          setMemuat(false);
+        }
+      });
+
+    return () => ctrl.abort();
+  }, []);
+
+  const daftar = useMemo(() => {
+    const hasil = saring(laporan, {
+      ...FILTER_AWAL,
+      tipe,
+      kata,
+    });
+
+    return buatBarang(hasil.slice(0, 5));
+  }, [laporan, tipe, kata]);
+
   const dipilih = daftar.find((b) => b.id === pilih);
 
   const batasi = (k: Kamera): Kamera => {
@@ -60,8 +168,7 @@ export default function PetaHiasan() {
     ukur();
     // Awalnya tengah panel = tengah desain (400, 300); di layar 800×600 hasilnya sama persis dengan Figma.
     // Di layar sempit pusatkan ke pin terpilih supaya callout-nya tidak terpotong.
-    const awal = el.clientWidth < 600 ? BARANG[0] : { x: 400, y: 300 };
-    pusatkan(awal.x, awal.y, 1);
+    pusatkan(PUSAT.x, PUSAT.y, 1);
     const ro = new ResizeObserver(ukur);
     ro.observe(el);
     return () => ro.disconnect();
@@ -69,7 +176,9 @@ export default function PetaHiasan() {
 
   // Pin yang dipilih hilang karena filter: pilih yang pertama tersisa.
   useEffect(() => {
-    if (!dipilih && daftar[0]) setPilih(daftar[0].id);
+    if (!dipilih) {
+      setPilih(daftar[0]?.id ?? '');
+    }
   }, [dipilih, daftar]);
 
   function pilihBarang(b: Barang) {
@@ -131,7 +240,7 @@ export default function PetaHiasan() {
             </button>
           ))}
         </div>
-        <p className="sekitar">Contoh temuan di kampus</p>
+        <p className="sekitar">Laporan terbaru di Fakultas Teknik</p>
         <ul className="grup-isi daftar-peta">
           {daftar.map((b) => (
             <li key={b.id}>
@@ -152,8 +261,24 @@ export default function PetaHiasan() {
               </button>
             </li>
           ))}
-          {daftar.length === 0 && <li className="kosong-peta">Tidak ada barang yang cocok.</li>}
+          {memuat ? (
+            <li className="kosong-peta">
+              Memuat laporan barang...
+            </li>
+          ) : gagal ? (
+            <li className="kosong-peta">
+              Laporan gagal dimuat. Silakan muat ulang halaman.
+            </li>
+          ) : daftar.length === 0 ? (
+            <li className="kosong-peta">
+              Tidak ada barang yang cocok.
+            </li>
+          ) : null}
         </ul>
+        <a className="tautan" href="/katalog">
+          Lihat semua laporan
+          <Ikon d={CHEVRON} ukuran={13} tebal={2} />
+        </a>
       </aside>
 
       <div
@@ -190,12 +315,8 @@ export default function PetaHiasan() {
             <span className="jalan" style={{ left: -120, top: 640, width: 1100, height: 12, transform: 'rotate(12deg)' }} />
             <span className="jalan" style={{ left: 750, top: -130, width: 12, height: 900, transform: 'rotate(-8deg)' }} />
 
-            <span className="saya" style={{ left: SAYA.x, top: SAYA.y }} aria-hidden="true">
-              <i />
-            </span>
-
-            {BARANG.map((b) => {
-              const tampil = daftar.includes(b);
+            {daftar.map((b) => {
+              const tampil = true;
               return (
                 <button
                   key={b.id}
@@ -211,21 +332,33 @@ export default function PetaHiasan() {
                 </button>
               );
             })}
-
             {dipilih && (
-              <a className="callout" href="/katalog" style={{ left: dipilih.x, top: dipilih.y - (dipilih.besar ? 38 : 30) }}>
-                <img className="thumb" src={dipilih.foto} alt="" />
+              <a
+                className="callout"
+                href={`/katalog/${dipilih.id}`}
+                style={{
+                  left: dipilih.x,
+                  top: dipilih.y - (dipilih.besar ? 38 : 30),
+                }}
+              >
+                <FotoBarang
+                  key={dipilih.id}
+                  l={dipilih.laporan}
+                  className="thumb"
+                />
+
                 <span>
                   <b>{dipilih.nama}</b>
-                  <span>
-                    {LABEL[dipilih.status]}
-                  </span>
+                  <span>{LABEL[dipilih.status]}</span>
                 </span>
               </a>
             )}
           </div>
         </div>
 
+        <span className="catatan-peta">
+          Peta ilustrasi
+        </span>
         <div className="kontrol-peta">
           <button type="button" aria-label="Perbesar peta" disabled={kamera.z >= ZOOM.maks} onClick={() => zoom(1)}>
             <Ikon d={TAMBAH} ukuran={17} tebal={2} />
@@ -233,7 +366,12 @@ export default function PetaHiasan() {
           <button type="button" aria-label="Perkecil peta" disabled={kamera.z <= ZOOM.min} onClick={() => zoom(-1)}>
             <Ikon d={KURANG} ukuran={17} tebal={2} />
           </button>
-          <button type="button" aria-label="Kembali ke lokasimu" onClick={() => pusatkan(SAYA.x, SAYA.y)}>
+          <button
+            type="button"
+            aria-label="Kembali ke tengah peta"
+            title="Kembali ke tengah peta"
+            onClick={() => pusatkan(PUSAT.x, PUSAT.y, 1)}
+          >
             <Ikon d={LOKASI_SAYA} ukuran={15} tebal={2} />
           </button>
         </div>

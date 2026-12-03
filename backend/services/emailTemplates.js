@@ -240,7 +240,150 @@ Tim FoundIt
   return { subject, text, html };
 }
 
+function claimDecisionTemplate(user, claim, report) {
+  const diterima = claim.status === 'diterima';
+
+  const subject = diterima
+    ? 'Kabar baik! Klaimmu telah disetujui 🎉'
+    : 'Informasi hasil verifikasi klaim FoundIt';
+
+  const nama = escapeHtml(user.nama);
+  const kategori = escapeHtml(report.kategori);
+  const kode = escapeHtml(claim.kode_serah_terima);
+  const lokasi = escapeHtml(claim.lokasi_pengambilan);
+  const alasan = escapeHtml(claim.alasan_tolak);
+
+  const detailUrl = new URL(
+    `/klaim/${claim.id}`,
+    getAppUrl()
+  ).href;
+
+  const text = diterima
+    ? `
+Halo, ${user.nama}!
+
+Kabar baik! Pengajuan klaimmu telah disetujui petugas.
+
+Nomor klaim: #${claim.id}
+Kategori barang: ${report.kategori}
+Kode serah terima: ${claim.kode_serah_terima}
+Lokasi pengambilan: ${claim.lokasi_pengambilan}
+
+Tunjukkan kode serah terima dan KTM asli kepada petugas.
+
+Jangan bagikan kode ini kepada orang lain.
+
+Lihat detail klaim:
+${detailUrl}
+
+Salam hangat,
+Tim FoundIt
+    `.trim()
+    : `
+Halo, ${user.nama}!
+
+Petugas telah memeriksa pengajuan klaimmu.
+
+Nomor klaim: #${claim.id}
+Kategori barang: ${report.kategori}
+Status: Ditolak
+Alasan: ${claim.alasan_tolak || 'Tidak dicantumkan.'}
+
+Lihat detail klaim:
+${detailUrl}
+
+Salam hangat,
+Tim FoundIt
+    `.trim();
+
+  const content = diterima
+    ? `
+      <p>Halo, <strong>${nama}</strong>!</p>
+
+      <p>
+        Petugas telah menyetujui pengajuan klaimmu.
+        Barang sudah bisa kamu ambil.
+      </p>
+
+      <div style="
+        background:#f0f5ff;
+        padding:20px;
+        border-radius:12px;
+      ">
+        Nomor klaim: #${claim.id}<br>
+        Kategori barang: ${kategori}
+
+        <div style="
+          margin:20px 0;
+          text-align:center;
+        ">
+          Kode serah terima
+
+          <div style="
+            color:#426dce;
+            font-size:24px;
+            font-weight:bold;
+            letter-spacing:2px;
+            overflow-wrap:anywhere;
+            margin-top:8px;
+          ">
+            ${kode}
+          </div>
+        </div>
+
+        <strong>Lokasi pengambilan</strong><br>
+        ${lokasi}
+      </div>
+
+      <p>
+        Tunjukkan kode serah terima dan KTM asli
+        kepada petugas saat mengambil barang.
+      </p>
+
+      <p>
+        Jangan bagikan kode ini kepada orang lain.
+      </p>
+
+      <p>
+        <a href="${escapeHtml(detailUrl)}">
+          Lihat detail klaim
+        </a>
+      </p>
+    `
+    : `
+      <p>Halo, <strong>${nama}</strong>!</p>
+
+      <p>
+        Petugas telah memeriksa pengajuan klaimmu.
+        Namun, klaim belum dapat disetujui.
+      </p>
+
+      <div style="
+        background:#fff1f0;
+        padding:20px;
+        border-radius:12px;
+      ">
+        Nomor klaim: #${claim.id}<br>
+        Kategori barang: ${kategori}<br><br>
+
+        <strong>Alasan penolakan:</strong><br>
+        ${alasan || 'Tidak dicantumkan.'}
+      </div>
+
+      <p>
+        <a href="${escapeHtml(detailUrl)}">
+          Lihat detail klaim
+        </a>
+      </p>
+    `;
+
+  const html = layout(subject, content);
+
+  return { subject, text, html };
+}
+
 module.exports = {
   appreciationTemplate,
   matchTemplate,
+  claimDecisionTemplate,
 };

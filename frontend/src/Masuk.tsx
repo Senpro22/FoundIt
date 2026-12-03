@@ -15,6 +15,7 @@ export default function Masuk() {
   const [nama, setNama] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [lihatPassword, setLihatPassword] = useState(false);
   const [gagal, setGagal] = useState<string | null>(null);
   const [sibuk, setSibuk] = useState(false);
 
@@ -58,6 +59,7 @@ export default function Masuk() {
                 onClick={() => {
                   setMode(m);
                   setGagal(null);
+                  setLihatPassword(false);
                 }}
               >
                 {m === 'masuk' ? 'Masuk' : 'Daftar'}
@@ -80,16 +82,44 @@ export default function Masuk() {
                 <span className="label">Email</span>
                 <input type="email" autoComplete="email" placeholder="nama@mail.ugm.ac.id" value={email} onChange={(e) => setEmail(e.target.value)} />
               </label>
-              <label className="baris">
-                <span className="label">Password</span>
+              <div className="baris">
+                <label className="label" htmlFor="password">
+                  Password
+                </label>
+
                 <input
-                  type="password"
+                  id="password"
+                  type={lihatPassword ? 'text' : 'password'}
                   autoComplete={daftar ? 'new-password' : 'current-password'}
                   placeholder={daftar ? 'Minimal 8 karakter' : 'Password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
-              </label>
+
+                <button
+                  type="button"
+                  className="tombol-password"
+                  aria-label={lihatPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                  aria-pressed={lihatPassword}
+                  onClick={() => setLihatPassword((v) => !v)}
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                    {lihatPassword && <path d="M3 3l18 18" />}
+                  </svg>
+                </button>
+              </div>
             </div>
           </fieldset>
 

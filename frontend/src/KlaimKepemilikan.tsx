@@ -19,6 +19,7 @@ import {
 import { ambilKlaim, kirimKlaim, type Klaim } from './klaimApi';
 import { BASE, Banner, Cincin, FotoBarang, Kerangka, PesanError, pesanGagal } from './bersama';
 import { CENTANG, GEMBOK, Ikon, JAM, KTM, PANAH_KIRI, SERU, SILANG, TAMBAH, UNGGAH } from './ikon';
+import { ambilSesi } from './sesi';
 
 type Konteks = { temuan: Laporan; hilang: Laporan | null; match: Match | null };
 
@@ -387,6 +388,39 @@ const PILL: Record<StatusKlaim, string> = { menunggu: 'Menunggu verifikasi', dit
 
 function StatusKlaimView({ klaim, k }: { klaim: Klaim; k: Konteks | null }) {
   const s = klaim.status;
+  if (klaim.diserahkan_at) {
+    return (
+      <section className="kartu sukses">
+        <span className="ikon-status">
+          <Ikon
+            d={CENTANG}
+            ukuran={24}
+            tebal={2.2}
+          />
+        </span>
+
+        <h1>Barang berhasil dikembalikan!</h1>
+
+        <p>
+          Serah terima barang telah dikonfirmasi
+          oleh petugas.
+        </p>
+
+        <p>
+          Klaim {nomorKlaim(klaim.id)}
+          {' · '}
+          {tanggal(klaim.diserahkan_at)}
+        </p>
+
+        <a
+          className="tombol utama"
+          href="/riwayat?tab=klaim"
+        >
+          Kembali ke Riwayat
+        </a>
+      </section>
+    );
+  }
   const diputus = tanggalPendek(klaim.updatedAt ?? klaim.createdAt);
   const tahap: { jenis: 'selesai' | 'aktif' | 'gagal' | 'nanti'; judul: string; ket: string; waktu?: string }[] = [
     { jenis: 'selesai', judul: 'Klaim diajukan', ket: 'Foto KTM dan 2 jawaban terkirim.', waktu: tanggalPendek(klaim.createdAt) },
@@ -436,6 +470,7 @@ function StatusKlaimView({ klaim, k }: { klaim: Klaim; k: Konteks | null }) {
                 <div className="kode-serah">
                   <span>Kode serah terima</span>
                   <strong>{klaim.kode_serah_terima ?? '-'}</strong>
+                  {klaim.kode_serah_terima && <button type="button" className="tombol netral kecil" onClick={async () => { try { await navigator.clipboard.writeText(klaim.kode_serah_terima!); } catch { window.alert('Salin kode secara manual.'); } }}>Salin kode</button>}
                 </div>
                 <dl className="grup-isi bergaris">
                   <div className="baris">
@@ -444,7 +479,7 @@ function StatusKlaimView({ klaim, k }: { klaim: Klaim; k: Konteks | null }) {
                   </div>
                   <div className="baris">
                     <dt className="label">Jam layanan</dt>
-                    <dd className="nilai">Senin–Sabtu, 07.00–21.00</dd>
+                    <dd className="nilai">Senin–Jumat, 08.00–16.00</dd>
                   </div>
                   <div className="baris">
                     <dt className="label">Yang perlu dibawa</dt>
@@ -527,8 +562,9 @@ async function ambil<T>(url: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-// /klaim?match=ID atau /klaim?temuan=ID  -> form
-// /klaim/ID                              -> status
+// /klaim?match=ID&temuan=ID -> form dari matching
+// /klaim?temuan=ID          -> form dari katalog
+// /klaim/ID                 -> status klaim
 export default function KlaimKepemilikan() {
   const q = new URLSearchParams(location.search);
   const idKlaim = Number(/^\/klaim\/(\d+)\/?$/.exec(location.pathname)?.[1] ?? NaN);
@@ -552,16 +588,61 @@ export default function KlaimKepemilikan() {
           if (!batal) setKlaim(kl);
           return;
         }
-        if (!(matchId > 0) && !(temuanId > 0)) throw new Error('Pilih barang yang mau diklaim dari halaman detail atau katalog.');
+        if (!Number.isSafeInteger(temuanId) || temuanId <= 0) {
+          throw new Error(
+            'Pilih barang yang mau diklaim dari halaman detail atau katalog.'
+        );
+        }
+
         const [laporan, matches] = await Promise.all([
           ambil<Laporan[]>(`${BASE}/api/reports`),
-          matchId > 0 ? ambil<Match[]>(`${BASE}/api/matches`) : Promise.resolve([] as Match[]),
+
+          matchId > 0
+            ? ambil<Match[]>(
+                `${BASE}/api/matches/report/${temuanId}`
+              )
+            : Promise.resolve([] as Match[]),
         ]);
-        const match = matchId > 0 ? (matches.find((m) => m.id === matchId) ?? null) : null;
-        const temuan = laporan.find((l) => l.id === (match ? match.found_report_id : temuanId));
-        if (!temuan || temuan.tipe !== 'ditemukan') throw new Error('Barang temuan yang mau diklaim tidak ditemukan.');
-        const hilang = match ? (laporan.find((l) => l.id === match.lost_report_id) ?? null) : null;
-        if (!batal) setK({ temuan, hilang, match });
+
+        const match =
+          matchId > 0
+            ? matches.find(
+                (m) =>
+                  m.id === matchId &&
+                  m.found_report_id === temuanId &&
+                  m.status !== 'ditolak'
+              ) ?? null
+            : null;
+
+        if (matchId > 0 && !match) {
+          throw new Error(
+            'Hasil pencocokan tidak ditemukan atau sudah tidak tersedia.'
+          );
+        }
+
+        const temuan = laporan.find(
+          (l) =>
+            l.id === temuanId &&
+            l.tipe === 'ditemukan' &&
+            l.status === 'disetujui'
+        );
+
+        if (!temuan) {
+          throw new Error(
+            'Barang temuan yang mau diklaim tidak ditemukan.'
+          );
+        }
+
+        if (temuan.ketersediaan === 'menunggu_pengambilan') throw new Error('Barang sedang menunggu pengambilan. Cek Riwayat Klaim jika sudah mengajukan klaim.');
+        const hilang = match
+          ? laporan.find(
+              (l) => l.id === match.lost_report_id
+            ) ?? null
+          : null;
+
+        if (!batal) {
+          setK({ temuan, hilang, match });
+        }
       } catch (err) {
         if (!batal) setGagal(pesanGagal(err as Error));
       } finally {
@@ -584,8 +665,18 @@ export default function KlaimKepemilikan() {
   }
 
   const kembali = klaim
-    ? { href: klaim.found_report_id ? `/katalog/${klaim.found_report_id}` : '/katalog', teks: 'Detail barang' }
-    : { href: k ? `/katalog/${k.hilang?.id ?? k.temuan.id}` : '/katalog', teks: k?.hilang ? 'Hasil matching' : 'Detail barang' };
+    ? {
+        href: '/riwayat?tab=klaim',
+        teks: 'Riwayat Klaim',
+      }
+    : {
+        href: k
+          ? `/katalog/${k.hilang?.id ?? k.temuan.id}`
+          : '/katalog',
+        teks: k?.hilang
+          ? 'Hasil matching'
+          : 'Detail barang',
+      };
 
   return (
     <Kerangka aktif="katalog">
@@ -619,7 +710,32 @@ export default function KlaimKepemilikan() {
               <h1>Ajukan klaim kepemilikan</h1>
               <p className="sub">Buktikan barang ini milikmu. Petugas keamanan mencocokkan KTM dan jawabanmu dengan barang fisiknya sebelum serah terima.</p>
             </div>
-            <FormKlaim k={k} selesai={selesai} />
+            {ambilSesi() ? (
+              <FormKlaim k={k} selesai={selesai} />
+            ) : (
+              <section className="kartu">
+                <h2>Masuk untuk mengajukan klaim</h2>
+
+                <p className="sub">
+                  Masuk atau daftar terlebih dahulu agar
+                  kamu dapat menerima hasil verifikasi,
+                  kode serah terima, dan melihat riwayat
+                  klaimmu.
+                </p>
+
+                <a
+                  className="tombol utama"
+                    href={
+                    '/masuk?lanjut=' +
+                    encodeURIComponent(
+                      location.pathname + location.search
+                    )
+                  }
+                >
+                  Masuk / Daftar
+                </a>
+              </section>
+            )}
           </>
         ) : null}
       </main>

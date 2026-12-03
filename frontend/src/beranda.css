@@ -108,3 +108,55 @@ main.beranda{gap:80px;padding-top:72px}
   .daftar-peta .teks-item b{font-size:15px}
   .daftar-peta .teks-item span{font-size:13px}
 }
+
+.catatan-peta {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #666;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+/* Daftar dapat digulir jika isi terlalu panjang */
+.daftar-peta {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.daftar-peta .teks-item {
+  min-width: 0;
+}
+
+.daftar-peta .teks-item b,
+.daftar-peta .teks-item span {
+  overflow-wrap: anywhere;
+}
+
+/* Foto asli pada callout */
+.peta .callout .thumb {
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.peta .callout .thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.peta .callout {
+  max-width: 270px;
+  white-space: normal;
+}
+
+@media (max-width: 900px) {
+  .daftar-peta {
+    flex: none;
+    max-height: 360px;
+  }
+}

@@ -3,6 +3,7 @@ const fs = require('fs/promises');
 const router = express.Router();
 
 const Report = require('../models/report');
+const {availabilityMap, withAvailability} = require('../services/itemAvailability');
 const upload = require('../middleware/upload');
 const adminAuth = require('../middleware/adminAuth');
 const { auth } = require('../middleware/auth');
@@ -20,6 +21,10 @@ const {
 const {
   matchingAfterApproval,
 } = require('../services/approvalMatching');
+
+const {
+  notifyAdminsNewReport,
+} = require('../services/activityNotificationService');
 
 async function cleanupUploadedPhoto(file) {
   if (!file?.path) return;
@@ -105,6 +110,15 @@ router.post('/', auth, (req, res) => {
       });
     }
 
+    try {
+      await notifyAdminsNewReport(report);
+    } catch (err) {
+      console.error(
+        'Notifikasi laporan baru gagal:',
+        err.message
+      );
+    }
+
     return res.status(201).json(report);
   });
 });
@@ -133,7 +147,8 @@ router.get('/mine', auth, async (req, res) => {
       order: [['createdAt', 'DESC']],
     });
 
-    return res.json(reports);
+    const map = await availabilityMap();
+    return res.json(reports.map(report => withAvailability(report, map)));
 
   } catch (err) {
     console.error('Get my reports failed:', err.message);
@@ -181,7 +196,8 @@ router.get('/', async (req, res) => {
     order: [['createdAt', 'DESC']],
   });
 
-  res.json(reports);
+  const map = await availabilityMap();
+  res.json(reports.filter(report => map.get(report.id) !== 'selesai').map(report => withAvailability(report, map)));
 });
 
 // PATCH moderasi lama — tetap tersedia,

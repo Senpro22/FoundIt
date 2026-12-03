@@ -5,6 +5,8 @@ const router = express.Router();
 
 const Match = require('../models/match');
 const Report = require('../models/report');
+const {auth} = require('../middleware/auth');
+const {availabilityMap} = require('../services/itemAvailability');
 
 const adminAuth = require('../middleware/adminAuth');
 const { validId } = require('../claimValidation');
@@ -34,6 +36,16 @@ router.get('/', adminAuth, async (req, res) => {
       error: 'Gagal mengambil data matching.',
     });
   }
+});
+
+// Only the owner of the lost report may dismiss a match.
+router.patch('/:id/dismiss', auth, async (req, res) => {
+  if (!validId(req.params.id)) return res.status(400).json({error: 'ID matching tidak valid.'});
+  const match = await Match.findByPk(req.params.id);
+  const lost = match && await Report.findByPk(match.lost_report_id);
+  if (!lost || lost.user_id !== req.user.id) return res.status(404).json({error: 'Matching milikmu tidak ditemukan.'});
+  await match.update({status: 'ditolak'});
+  return res.json({status: 'ditolak'});
 });
 
 // GET match untuk satu laporan
@@ -86,7 +98,9 @@ router.get('/report/:reportId', async (req, res) => {
       approvedReports.map(r => r.id)
     );
 
+    const availability = await availabilityMap();
     const visibleMatches = matches.filter(m =>
+      m.status !== 'ditolak' && !availability.has(m.found_report_id) &&
       approvedIds.has(m.lost_report_id) &&
       approvedIds.has(m.found_report_id)
     );

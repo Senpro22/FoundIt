@@ -9,7 +9,7 @@ const validReport = {
   tipe: 'hilang',
   kategori: 'Dompet & Kartu',
   lokasi: 'SGLC',
-  lokasi_detail: 'Lantai 3, ruang 301',
+  lokasi_detail: 'Lantai 8, ruang 8B1',
   waktu_kejadian: '2026-12-01T10:00:00+07:00',
   deskripsi: 'Dompet hitam',
 };

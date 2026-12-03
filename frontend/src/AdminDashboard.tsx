@@ -4,6 +4,7 @@ import { ambilSesi, bacaJson, fetchAuth } from './sesi';
 import { CENTANG, GEMBOK, Ikon, SERU } from './ikon';
 import { nomor } from './detailLogic';
 import { lokasiLengkap, waktuRelatif } from './katalogLogic';
+import Popup from './Popup';
 
 const API = BASE + '/api/admin';
 const PER_HALAMAN = 10;
@@ -84,6 +85,10 @@ export default function AdminDashboard() {
   const [menolak, setMenolak] = useState<number | null>(null);
   const [alasan, setAlasan] = useState('');
   const [sibuk, setSibuk] = useState<number | null>(null);
+  const [konfirmasiTemuan, setKonfirmasiTemuan] =
+  useState<Laporan | null>(null);
+  const [barangDiterima, setBarangDiterima] =
+  useState(false);
   const [tampil, setTampil] = useState(PER_HALAMAN);
 
   async function muat(f: '' | Status) {
@@ -108,6 +113,17 @@ export default function AdminDashboard() {
     muat(filter);
   }, [filter, bolehMasuk]);
 
+  function bukaKonfirmasi(l: Laporan) {
+    setGagal(null);
+    setBarangDiterima(false);
+    setKonfirmasiTemuan(l);
+  }
+
+  function tutupKonfirmasi() {
+    setKonfirmasiTemuan(null);
+    setBarangDiterima(false);
+  }
+
   async function ubahStatus(id: number, status: 'disetujui' | 'ditolak', alasan_tolak?: string) {
     setSibuk(id);
     setGagal(null);
@@ -120,6 +136,7 @@ export default function AdminDashboard() {
       await bacaJson(res);
       setMenolak(null);
       setAlasan('');
+      tutupKonfirmasi();
       // Pencocokan AI dijalankan otomatis oleh backend saat laporan disetujui.
       await muat(filter);
     } catch (err) {
@@ -145,6 +162,94 @@ export default function AdminDashboard() {
   return (
     <Kerangka aktif="moderasi">
       <main className="paling-lebar admin">
+        {konfirmasiTemuan && (
+          <Popup
+          judul="Konfirmasi penerimaan barang"
+          onClose={tutupKonfirmasi}
+          sibuk={sibuk === konfirmasiTemuan.id}
+          >
+            <p className="popup-teks">
+              Pastikan barang temuan sudah diserahkan secara fisik
+              kepada petugas sebelum laporan disetujui.
+            </p>
+
+            <div className="popup-informasi">
+              <b>{nomor(konfirmasiTemuan.id)}</b>
+
+              <p>
+                Kategori: {konfirmasiTemuan.kategori}
+              </p>
+
+              <p>
+                Lokasi: {lokasiLengkap(konfirmasiTemuan)}
+              </p>
+
+              {konfirmasiTemuan.deskripsi && (
+                <p>
+                  Deskripsi: {konfirmasiTemuan.deskripsi}
+                </p>
+              )}
+            </div>
+
+            <label className="popup-konfirmasi">
+              <input
+              type="checkbox"
+              checked={barangDiterima}
+              disabled={sibuk === konfirmasiTemuan.id}
+              onChange={(e) =>
+                setBarangDiterima(e.target.checked)
+              }
+            />
+
+            <span>
+              Saya telah menerima barang fisik dari penemu
+              dan memastikan barang sesuai dengan laporan.
+            </span>
+          </label>
+
+          <p className="popup-teks">
+            Setelah disetujui, laporan akan ditampilkan di
+            katalog dan sistem akan menjalankan pencocokan
+            secara otomatis.
+          </p>
+
+          {gagal && (
+            <p className="popup-error" role="alert">
+              {gagal}
+            </p>
+        )}
+
+        <div className="popup-aksi">
+          <button
+            type="button"
+            className="tombol netral"
+            disabled={sibuk === konfirmasiTemuan.id}
+            onClick={tutupKonfirmasi}
+          >
+            Batal
+          </button>
+
+          <button
+            type="button"
+            className="tombol utama"
+            disabled={
+              !barangDiterima ||
+              sibuk === konfirmasiTemuan.id
+            }
+            onClick={() =>
+              ubahStatus(
+                konfirmasiTemuan.id,
+                'disetujui'
+              )
+            }
+          >
+            {sibuk === konfirmasiTemuan.id
+              ? 'Memproses...'
+              : 'Setujui laporan'}
+          </button>
+        </div>
+      </Popup>
+    )}
         <div>
           <h1>
             <span className="hanya-lebar">Dashboard Moderasi</span>
@@ -300,7 +405,13 @@ export default function AdminDashboard() {
                             type="button"
                             className="tombol utama"
                             disabled={sibuk === l.id}
-                            onClick={() => ubahStatus(l.id, 'disetujui')}
+                            onClick={() => {
+                              if (l.tipe === 'ditemukan') {
+                                bukaKonfirmasi(l);
+                              } else {
+                                ubahStatus(l.id, 'disetujui');
+                              }
+                            }}
                           >
                             {sibuk === l.id ? <span className="spinner" /> : null}
                             Setujui

@@ -12,6 +12,7 @@ export type Laporan = {
   deskripsi: string | null;
   foto_url: string | null;
   status: string;
+  ketersediaan?: 'tersedia' | 'menunggu_pengambilan' | 'selesai';
   createdAt: string;
 };
 
