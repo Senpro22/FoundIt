@@ -544,3 +544,79 @@ main.masuk{max-width:480px}
     height: 36px;
   }
 }
+
+/* Riwayat klaim pengguna */
+.klaim-riwayat {
+  gap: 14px;
+}
+
+.klaim-riwayat-atas {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.klaim-riwayat-foto {
+  width: 92px;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 12px;
+  flex-shrink: 0;
+  background: var(--warna-permukaan-2);
+}
+
+.klaim-riwayat-isi {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.klaim-riwayat .baris-judul {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.klaim-riwayat .meta {
+  font-size: 13px;
+  color: var(--warna-teks-2);
+}
+
+.klaim-siap {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--warna-temuan-bg);
+  color: var(--warna-temuan);
+}
+
+.klaim-siap p {
+  font-size: 13px;
+  margin-top: 5px;
+}
+
+.klaim-ditolak {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--warna-hilang-bg);
+  color: var(--warna-hilang);
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .klaim-riwayat-foto {
+    width: 64px;
+    height: 64px;
+  }
+
+  .klaim-riwayat-atas {
+    gap: 12px;
+  }
+
+  .klaim-riwayat {
+    padding: 16px;
+  }
+}

@@ -217,7 +217,15 @@ export function Kerangka({ aktif, children }: { aktif?: Menu; children: ReactNod
   );
 }
 
-type Notif = { id: number; report_id: number; message: string; is_read: boolean; createdAt: string };
+type Notif = {
+  id: number;
+  report_id: number;
+  claim_id?: number | null;
+  type?: string;
+  message: string;
+  is_read: boolean;
+  createdAt: string;
+};
 
 // Lonceng notifikasi kecocokan. Pakai fetch biasa (bukan fetchAuth) supaya token kedaluwarsa
 // tidak melempar pengguna ke halaman masuk dari halaman publik; kalau gagal, lonceng diam saja.
@@ -231,8 +239,50 @@ function Lonceng({ token }: { token: string }) {
     );
 
   useEffect(() => {
-    api('/unread-count').then((b: { unread_count: number }) => setBelum(b.unread_count), () => {});
-  }, [token]);
+    let aktif = true;
+
+    async function refresh() {
+      try {
+        const hasil = await api('/unread-count');
+
+        if (aktif) {
+          setBelum(hasil.unread_count);
+        }
+
+        if (buka) {
+          const notifikasi = await api('');
+
+          if (aktif) {
+            setDaftar(notifikasi);
+          }
+        }
+
+      } catch {
+        // Pertahankan data sebelumnya
+        // jika jaringan sementara bermasalah.
+      }
+    }
+
+    void refresh();
+
+    const interval = window.setInterval(
+      refresh,
+      10000
+    );
+
+    window.addEventListener('focus', refresh);
+
+    return () => {
+      aktif = false;
+
+      window.clearInterval(interval);
+
+      window.removeEventListener(
+        'focus',
+        refresh
+      );
+    };
+  }, [token, buka]);
 
   function toggle() {
     setBuka(!buka);
@@ -240,14 +290,53 @@ function Lonceng({ token }: { token: string }) {
   }
 
   async function bukaNotif(n: Notif) {
-    if (!n.is_read) await api(`/${n.id}/read`, 'PATCH').catch(() => {});
-    location.assign(`/katalog/${n.report_id}`);
+    if (!n.is_read) {
+      await api(`/${n.id}/read`, 'PATCH')
+        .catch(() => {});
+    }
+
+    switch (n.type) {
+      case 'new_report':
+        location.assign('/admin');
+        break;
+
+      case 'new_claim':
+        location.assign('/admin/klaim');
+        break;
+
+      case 'claim_approved':
+      case 'claim_rejected':
+      case 'claim_completed':
+        location.assign(
+          n.claim_id
+            ? `/klaim/${n.claim_id}`
+            : '/riwayat?tab=klaim'
+        );
+        break;
+
+      default:
+        location.assign(
+          `/katalog/${n.report_id}`
+        );
+    }
   }
 
   async function bacaSemua() {
-    await api('/read-all', 'PATCH').catch(() => {});
-    setBelum(0);
-    setDaftar((d) => d?.map((n) => ({ ...n, is_read: true })) ?? d);
+    try {
+      await api('/read-all', 'PATCH');
+
+      setBelum(0);
+
+      setDaftar(
+        (d) =>
+          d?.map((n) => ({
+            ...n,
+            is_read: true,
+          })) ?? d
+      );
+    } catch {
+      // Jangan ubah status lokal jika API gagal.
+    }
   }
 
   return (
@@ -275,7 +364,7 @@ function Lonceng({ token }: { token: string }) {
           {daftar === null ? (
             <p className="notif-kosong">Memuat…</p>
           ) : daftar.length === 0 ? (
-            <p className="notif-kosong">Belum ada notifikasi. Kamu dikabari di sini kalau ada barang yang mirip dengan laporanmu.</p>
+            <p className="notif-kosong">Belum ada notifikasi baru. Informasi laporan dan aktivitas klaim akan muncul di sini.</p>
           ) : (
             <ul>
               {daftar.map((n) => (

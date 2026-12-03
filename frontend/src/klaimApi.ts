@@ -3,6 +3,7 @@
 //                         -> 201 Klaim + access_token (disimpan di sessionStorage untuk melihat status)
 //   GET  /api/claims/:id  header x-claim-token -> Klaim
 import type { StatusKlaim } from './klaimLogic.ts';
+import { fetchAuth, bacaJson } from './sesi';
 
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 
@@ -17,6 +18,16 @@ export type Klaim = {
   access_token?: string;
   createdAt: string;
   updatedAt?: string;
+  diserahkan_at?: string | null;
+
+  barang?: {
+    id: number;
+    kategori: string;
+    lokasi: string;
+    lokasi_detail?: string | null;
+      deskripsi: string;
+  foto_url?: string | null;
+  } | null;
 };
 
 export type KirimKlaim = {
@@ -26,8 +37,6 @@ export type KirimKlaim = {
   bukti: File[];
   jawabanVerifikasi: string;
 };
-
-const tokenKey = (id: number) => `foundit_claim_token_${id}`;
 
 // POST: Mengirim pengajuan klaim
 export async function kirimKlaim(data: KirimKlaim): Promise<Klaim> {
@@ -57,7 +66,7 @@ export async function kirimKlaim(data: KirimKlaim): Promise<Klaim> {
   // Persetujuan sudah divalidasi pada form
   body.append('setuju', 'true');
 
-  const res = await fetch(`${BASE}/api/claims`, {
+  const res = await fetchAuth(`${BASE}/api/claims`, {
     method: 'POST',
     body,
   });
@@ -74,44 +83,26 @@ export async function kirimKlaim(data: KirimKlaim): Promise<Klaim> {
 
   const klaim = (await res.json()) as Klaim;
 
-  // Simpan token untuk mengakses status klaim
-  if (klaim.access_token) {
-    sessionStorage.setItem(
-      tokenKey(klaim.id),
-      klaim.access_token
-    );
-  }
-
   return klaim;
 }
 
 // GET: Mengambil status klaim
-export async function ambilKlaim(id: number): Promise<Klaim> {
-  const token = sessionStorage.getItem(tokenKey(id));
+export async function ambilKlaim(
+  id: number
+): Promise<Klaim> {
+  const res = await fetchAuth(
+    `${BASE}/api/claims/${id}`
+  );
 
-  const headers: Record<string, string> = {};
+  return bacaJson<Klaim>(res);
+}
 
-  if (token) {
-    headers['x-claim-token'] = token;
-  }
+// Mengambil semua klaim milik akun login.
+export async function ambilKlaimSaya():
+  Promise<Klaim[]> {
+  const res = await fetchAuth(
+    `${BASE}/api/claims/mine`
+  );
 
-  const res = await fetch(`${BASE}/api/claims/${id}`, {
-    method: 'GET',
-    headers,
-  });
-
-  if (!res.ok) {
-    const isi = (await res.json().catch(() => ({}))) as {
-      error?: string;
-    };
-
-    throw new Error(
-      isi.error ||
-        (res.status === 404
-          ? 'Klaim tidak ditemukan.'
-          : `Server menjawab ${res.status}.`)
-    );
-  }
-
-  return res.json() as Promise<Klaim>;
+  return bacaJson<Klaim[]>(res);
 }
