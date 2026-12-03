@@ -10,7 +10,7 @@ import {
   type Kecocokan,
   type Match,
 } from './detailLogic';
-import { AMBANG_TAMPIL, AMBANG_TINGGI } from './konstanta';
+import { AMBANG_SEDANG, AMBANG_TAMPIL } from './konstanta';
 import { BASE, Banner, Cincin, FotoBarang, Kerangka, pesanGagal } from './bersama';
 import { CARI, CENTANG, CHEVRON, GEMBOK, Ikon, KILAU, PANAH_KIRI, SILANG } from './ikon';
 
@@ -232,7 +232,7 @@ function BagianCocok({ l, daftar, gagal, muatUlang }: { l: LaporanDetail; daftar
               <h3>Belum ada {lawan} yang mirip</h3>
               <p>
                 Laporanmu tetap aktif. Setiap ada laporan {lawan} baru, FoundIt mencocokkannya otomatis dan mengirim notifikasi
-                kalau skornya {AMBANG_TINGGI}% ke atas.
+                kalau skornya {AMBANG_SEDANG}% ke atas.
               </p>
               <a className="tombol netral" href="/katalog">
                 Cari sendiri di katalog
