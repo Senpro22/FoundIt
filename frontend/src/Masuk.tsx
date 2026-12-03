@@ -86,7 +86,7 @@ export default function Masuk() {
                 <label className="label" htmlFor="password">
                   Password
                 </label>
-                
+
                 <input
                   id="password"
                   type={lihatPassword ? 'text' : 'password'}

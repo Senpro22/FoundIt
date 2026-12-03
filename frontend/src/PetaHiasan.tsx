@@ -273,7 +273,7 @@ export default function PetaHiasan() {
             <li className="kosong-peta">
               Tidak ada barang yang cocok.
             </li>
-          ) : null}  
+          ) : null}
         </ul>
         <a className="tautan" href="/katalog">
           Lihat semua laporan
@@ -331,7 +331,7 @@ export default function PetaHiasan() {
                   <Ikon d={b.ikon} ukuran={b.besar ? 26 : 19} tebal={1.8} />
                 </button>
               );
-            })}      
+            })}
             {dipilih && (
               <a
                 className="callout"

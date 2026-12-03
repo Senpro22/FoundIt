@@ -60,7 +60,7 @@ export default function Beranda() {
         </section>
 
         <p className="catatan-kaki">
-          FoundIt dikembangkan oleh Kelompok 22, Departemen Teknik Elektro dan Teknologi Informasi, Fakultas Teknik UGM. 
+          FoundIt dikembangkan oleh Kelompok 22, Departemen Teknik Elektro dan Teknologi Informasi, Fakultas Teknik UGM.
         </p>
       </main>
     </Kerangka>

@@ -336,7 +336,7 @@ router.patch('/:id/handover', handoverLimit, async (req, res) => {
       'Notifikasi serah terima gagal:',
       err.message
     );
-  } 
+  }
 
   res.json({
     id: Number(req.params.id),

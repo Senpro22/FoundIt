@@ -172,25 +172,25 @@ export default function AdminDashboard() {
               Pastikan barang temuan sudah diserahkan secara fisik
               kepada petugas sebelum laporan disetujui.
             </p>
-            
+
             <div className="popup-informasi">
               <b>{nomor(konfirmasiTemuan.id)}</b>
-              
+
               <p>
                 Kategori: {konfirmasiTemuan.kategori}
               </p>
-              
+
               <p>
                 Lokasi: {lokasiLengkap(konfirmasiTemuan)}
               </p>
-              
+
               {konfirmasiTemuan.deskripsi && (
                 <p>
                   Deskripsi: {konfirmasiTemuan.deskripsi}
                 </p>
               )}
             </div>
-            
+
             <label className="popup-konfirmasi">
               <input
               type="checkbox"
@@ -200,13 +200,13 @@ export default function AdminDashboard() {
                 setBarangDiterima(e.target.checked)
               }
             />
-            
+
             <span>
               Saya telah menerima barang fisik dari penemu
               dan memastikan barang sesuai dengan laporan.
             </span>
           </label>
-          
+
           <p className="popup-teks">
             Setelah disetujui, laporan akan ditampilkan di
             katalog dan sistem akan menjalankan pencocokan
