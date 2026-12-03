@@ -137,7 +137,10 @@ function Bandingkan({ saya, k, tolak }: { saya: LaporanDetail; k: Kecocokan; tol
           memverifikasi sebelum serah terima.
         </p>
         <div className="aksi kiri">
-          <a className="tombol utama" href={`/klaim?match=${k.match.id}`}>
+          <a
+            className="tombol utama"
+            href={`/klaim?match=${k.match.id}&temuan=${k.match.found_report_id}`}
+          >
             Ajukan klaim
           </a>
           <button type="button" className="tombol bahaya" onClick={tolak}>
