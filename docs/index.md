@@ -158,3 +158,5 @@ Sistem melibatkan tiga aktor: **Pengguna** (mahasiswa/dosen/staf), **Admin** (pe
 ## Pembaruan implementasi akhir
 
 Diagram dan kontrak implementasi terkini tersedia pada [diagram implementasi](implementation-diagrams.md), [kontrak API](api-contract.md), dan [siklus klaim](claim-lifecycle.md). Diagram gambar sebelumnya merupakan artefak perancangan awal.
+
+Panduan penggunaan, panduan demo, teknologi, dan arsitektur deployment: [panduan](panduan.md).
