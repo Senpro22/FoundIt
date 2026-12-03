@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { judulKartu, waktuRelatif, type Laporan } from './katalogLogic';
+import { judulKartu, lokasiLengkap, waktuRelatif, type Laporan } from './katalogLogic';
 import { formatMB } from './formLogic';
 import { LABEL_TINGKAT, nomor, persen, tingkat, type Match } from './detailLogic';
 import {
@@ -36,7 +36,7 @@ function KartuBarang({ k }: { k: Konteks }) {
             <span>Temuan {nomor(k.temuan.id)}</span>
             <b>{judulKartu(k.temuan)}</b>
             <span>
-              {k.temuan.lokasi} · {waktuRelatif(k.temuan.waktu_kejadian)}
+              {lokasiLengkap(k.temuan)} · {waktuRelatif(k.temuan.waktu_kejadian)}
             </span>
           </div>
         </div>
