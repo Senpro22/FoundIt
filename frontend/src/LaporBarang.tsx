@@ -148,17 +148,26 @@ export default function LaporBarang() {
             <span className="centang-besar">
               <Ikon d={CENTANG} ukuran={26} tebal={2.4} />
             </span>
+
             <h1>Laporan kamu sudah terkirim</h1>
-            <p className="sub">
-              Kami mulai mencocokkan laporan ini dengan semua {mode === 'hilang' ? 'temuan' : 'laporan kehilangan'} di kampus
-              setelah moderasi admin selesai. Kamu dapat notifikasi kalau ada yang mirip.
-            </p>
-            {mode === 'ditemukan' && (
+
+            {mode === 'hilang' ? (
               <p className="sub">
-                <b>Langkah berikutnya:</b> serahkan barangnya langsung ke petugas SGLC lantai 3 dan sebutkan nomor laporan
-                di bawah, supaya pemiliknya bisa mengambil dengan aman.
+                Setelah laporan disetujui petugas, sistem akan
+                mencocokkannya dengan laporan penemuan di
+                lingkungan Fakultas Teknik UGM. Kamu akan
+                mendapatkan notifikasi jika ditemukan barang
+                dengan tingkat kecocokan yang memenuhi ambang.
+              </p>
+            ) : (
+              <p className="sub">
+                Terima kasih sudah melaporkan barang temuan.
+                Serahkan barang ke petugas SGLC lantai 2 dan
+                tunjukkan nomor laporan agar laporan dapat
+                disetujui.
               </p>
             )}
+
             <dl className="ringkasan-sukses">
               <div>
                 <dt>Nomor laporan</dt>
@@ -166,19 +175,26 @@ export default function LaporBarang() {
                   <b>{nomorLaporan}</b>
                 </dd>
               </div>
+
               <div>
                 <dt>Jenis</dt>
                 <dd>
-                  {mode === 'hilang' ? 'Barang hilang' : 'Barang ditemukan'} · {kategori}
+                  {mode === 'hilang'
+                    ? 'Barang hilang'
+                    : 'Barang ditemukan'} · {kategori}
                 </dd>
               </div>
+
               <div>
                 <dt>Status</dt>
                 <dd>
-                  <span className="tag pending">Menunggu moderasi admin</span>
+                  <span className="tag pending">
+                    Menunggu moderasi admin
+                  </span>
                 </dd>
               </div>
             </dl>
+
             <div className="aksi tengah">
               <button
                 type="button"
@@ -190,10 +206,15 @@ export default function LaporBarang() {
               >
                 Buat Laporan Lain
               </button>
-              <a className="tombol utama" href="/">
-                Ke Beranda
+
+              <a className="tombol utama" href="/riwayat">
+                Lihat Riwayat
               </a>
             </div>
+
+            <a className="tautan" href="/">
+              Kembali ke Beranda
+            </a>
           </section>
         </main>
       </Kerangka>
@@ -205,7 +226,11 @@ export default function LaporBarang() {
       <main>
         <div>
           <h1>Lapor Barang</h1>
-          <p className="sub">Lokasi, waktu, dan deskripsi singkat sudah cukup. Laporanmu dicocokkan otomatis dengan semua laporan di kampus.</p>
+          <p className="sub">
+            Laporkan barang hilang atau ditemukan di lingkungan
+            Fakultas Teknik UGM. Laporanmu akan dicocokkan secara
+            otomatis setelah disetujui petugas.
+          </p>
         </div>
 
         <form onSubmit={kirim} className={`form-lapor${mengirim ? ' mengirim' : ''}`} noValidate>
@@ -300,7 +325,7 @@ export default function LaporBarang() {
                       Satu foto saja · JPG, JPEG, PNG, WEBP · maks. 5 MB
                     </span>
                   </button>
-                  <button type="button" className="tombol teks kecil hanya-sempit" onClick={() => inputKamera.current?.click()}>
+                  <button type="button" className="tombol teks kecil" onClick={() => inputKamera.current?.click()}>
                     Ambil foto pakai kamera
                   </button>
                 </div>
@@ -349,7 +374,7 @@ export default function LaporBarang() {
                   aria-invalid={salah('lokasi') || undefined}
                   onChange={(e) => setLokasi(e.target.value)}
                 >
-                  <option value="">Cari gedung atau area kampus</option>
+                  <option value="">Pilih gedung atau area Fakultas Teknik</option>
                   {LOKASI.map((l) => (
                     <option key={l}>{l}</option>
                   ))}
@@ -366,7 +391,11 @@ export default function LaporBarang() {
                     type="text"
                     id="lokasi-detail"
                     maxLength={255}
-                    placeholder={lokasi === 'Lainnya' ? 'Parkiran timur FT, dekat pos satpam' : 'Lantai 2, ruang baca, dekat jendela'}
+                    placeholder={
+                      lokasi === 'Lainnya'
+                      ? 'Tuliskan lokasi di lingkungan Fakultas Teknik'
+                      : 'Lantai 2, ruang baca, dekat jendela'
+                    }
                     value={lokasiDetail}
                     aria-invalid={salah('lokasi-detail') || undefined}
                     onChange={(e) => setLokasiDetail(e.target.value)}
