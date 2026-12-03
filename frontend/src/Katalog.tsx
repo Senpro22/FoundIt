@@ -15,6 +15,7 @@ import {
   type Filter,
   type Laporan,
   type Rentang,
+  lokasiLengkap,
 } from './katalogLogic';
 
 const PER_HALAMAN = 12;
@@ -51,7 +52,7 @@ function ItemGrid({ l, now }: { l: Laporan; now: number }) {
         </FotoBarang>
         <b>{judulKartu(l, 40)}</b>
         <span>
-          {l.lokasi} · <time dateTime={l.waktu_kejadian}>{waktuSingkat(l.waktu_kejadian, now)}</time>
+          {lokasiLengkap(l)} · <time dateTime={l.waktu_kejadian}>{waktuSingkat(l.waktu_kejadian, now)}</time>
         </span>
       </a>
     </li>
@@ -66,7 +67,7 @@ function ItemDaftar({ l, now }: { l: Laporan; now: number }) {
         <span className="teks-item">
           <b>{judulKartu(l, 60)}</b>
           <span>
-            {l.lokasi} · <time dateTime={l.waktu_kejadian}>{waktuSingkat(l.waktu_kejadian, now)}</time> · {nomor(l.id)}
+            {lokasiLengkap(l)} · <time dateTime={l.waktu_kejadian}>{waktuSingkat(l.waktu_kejadian, now)}</time> · {nomor(l.id)}
           </span>
         </span>
         <span className={`titik-status ${l.tipe}`} role="img" aria-label={l.tipe === 'hilang' ? 'Barang hilang' : 'Ditemukan'} />
