@@ -9,9 +9,46 @@ const sequelize = require('../config/database');
 const adminAuth = require('../middleware/adminAuth');
 const { validId } = require('../claimValidation');
 
+const {
+  notifyClaimDecision,
+  notifyClaimHandover,
+} = require('../services/activityNotificationService');
+
+const {
+  sendClaimDecisionEmail,
+} = require('../services/emailNotificationService');
+
 const router = express.Router();
 
 router.use(adminAuth);
+
+async function kirimKeputusanKlaim(id) {
+  try {
+    const claim = await Claim.findByPk(id);
+
+    if (!claim) return;
+
+    const hasil = await Promise.allSettled([
+      notifyClaimDecision(claim),
+      sendClaimDecisionEmail(claim),
+    ]);
+
+    hasil.forEach((h) => {
+      if (h.status === 'rejected') {
+        console.error(
+          'Pengiriman keputusan klaim gagal:',
+          h.reason?.message
+        );
+      }
+    });
+
+  } catch (err) {
+    console.error(
+      'Notifikasi keputusan klaim gagal:',
+      err.message
+    );
+  }
+}
 
 const PRIVATE_DIR = path.resolve(
   __dirname,
@@ -184,7 +221,7 @@ router.patch('/:id/approve', async (req, res) => {
       alasan_tolak: null,
       lokasi_pengambilan: lokasi.trim(),
       kode_serah_terima:
-        crypto.randomBytes(8)
+        crypto.randomBytes(3)
           .toString('hex')
           .toUpperCase(),
     }, { transaction: t });
@@ -206,6 +243,8 @@ router.patch('/:id/approve', async (req, res) => {
       error: 'Klaim tidak dapat disetujui.',
     });
   }
+
+  await kirimKeputusanKlaim(result.id);
 
   res.json({
     id: result.id,
@@ -243,6 +282,10 @@ router.patch('/:id/reject', async (req, res) => {
     });
   }
 
+  await kirimKeputusanKlaim(
+    Number(req.params.id)
+  );
+
   res.json({
     id: Number(req.params.id),
     status: 'ditolak',
@@ -275,6 +318,21 @@ router.patch('/:id/handover', async (req, res) => {
       error: 'Kode salah atau barang sudah diserahkan.',
     });
   }
+
+  try {
+    const claim = await Claim.findByPk(
+      req.params.id
+    );
+
+    if (claim) {
+      await notifyClaimHandover(claim);
+    }
+  } catch (err) {
+    console.error(
+      'Notifikasi serah terima gagal:',
+      err.message
+    );
+  } 
 
   res.json({
     id: Number(req.params.id),

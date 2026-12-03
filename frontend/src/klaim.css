@@ -35,10 +35,9 @@ main.klaim{gap:24px}
 .kode-serah{background:var(--warna-permukaan-2);border-radius:var(--radius-sedang);padding:20px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .kode-serah span{font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--warna-teks-2)}
 .kode-serah strong {
-  font-size: clamp(16px, 3vw, 28px);
+  font-size: clamp(28px, 6vw, 44px);
   font-weight: 700;
-  font-family: monospace;
-  letter-spacing: 1px;
+  letter-spacing: 5px;
   line-height: 1.4;
   max-width: 100%;
   overflow-wrap: anywhere;
