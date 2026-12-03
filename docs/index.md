@@ -1,7 +1,13 @@
 # FoundIt
 
 **Project Senior Project TI**
-Departemen Teknologi Elektro dan Teknologi Informasi, Fakultas Teknik, Universitas Gadjah Mada
+Departemen Teknik Elektro dan Teknologi Informasi, Fakultas Teknik, Universitas Gadjah Mada
+
+> Lapor sekali, FoundIt yang mencarikan. Platform *lost and found* berbasis AI untuk lingkungan Fakultas Teknik UGM.
+
+[Aplikasi demo](http://20.220.75.150) · [Repository GitHub](https://github.com/Senpro22/FoundIt) · [Panduan penggunaan dan demo](panduan.md) · [Hasil implementasi](#hasil-implementasi)
+
+![Beranda FoundIt](screenshots/beranda.jpg)
 
 ## Anggota Kelompok
 
@@ -155,8 +161,76 @@ Sistem melibatkan tiga aktor: **Pengguna** (mahasiswa/dosen/staf), **Admin** (pe
 
 *Kolom 1-12 merujuk pada pertemuan perkuliahan.*
 
-## Pembaruan implementasi akhir
+---
 
-Diagram dan kontrak implementasi terkini tersedia pada [diagram implementasi](implementation-diagrams.md), [kontrak API](api-contract.md), dan [siklus klaim](claim-lifecycle.md). Diagram gambar sebelumnya merupakan artefak perancangan awal.
+## Hasil Implementasi
 
-Panduan penggunaan, panduan demo, teknologi, dan arsitektur deployment: [panduan](panduan.md).
+Seluruh rancangan di atas sudah diimplementasikan dan berjalan di Azure VM: <http://20.220.75.150>. Akun demo dan alur demo ada di [panduan](panduan.md).
+
+### Fitur yang sudah jadi
+
+| Fitur | Status di aplikasi | FR |
+|---|---|---|
+| Registrasi dan login | Login JWT. Draft laporan tidak hilang saat pengunjung diminta login | FR 1, FR 2 |
+| Lapor barang hilang/ditemukan | Kategori, gedung Fakultas Teknik, waktu, deskripsi, foto (opsional untuk barang hilang) | FR 3, FR 4, FR 5 |
+| Moderasi laporan | Petugas menyetujui atau menolak dengan alasan, alasan tampil di riwayat pelapor | FR 14 |
+| Pencocokan AI dan confidence score | CLIP (foto) + TF-IDF (teks) + kategori, lokasi, waktu. Kandidat tampil mulai 50% | FR 6, FR 7 |
+| Notifikasi | Di aplikasi dan email opsional, untuk kecocokan mulai 60% dan perubahan status klaim | FR 8 |
+| Katalog dan pencarian | Cari, filter tipe/kategori/lokasi/waktu, tampilan daftar, grid, dan peta | FR 9 |
+| Riwayat | Laporan dan klaim milik pengguna beserta statusnya | FR 10 |
+| Klaim kepemilikan | Foto KTM, jawaban verifikasi, bukti tambahan (disimpan privat) | FR 11, FR 12, FR 13 |
+| Verifikasi klaim dan serah terima | Petugas menyetujui satu klaim, sistem memberi kode serah terima yang dicek saat barang diambil | FR 15, FR 16 |
+| Statistik admin | Jumlah laporan per status, tipe, dan kategori | FR 17 |
+
+### Tampilan aplikasi
+
+**Katalog**: semua barang yang sudah diverifikasi petugas, bisa dicari dan difilter.
+
+![Katalog](screenshots/katalog.jpg)
+
+**Detail dan kandidat kecocokan**: AI menampilkan barang temuan yang mirip, lengkap dengan persentase dan perbandingan foto.
+
+![Detail laporan dengan kandidat kecocokan](screenshots/detail-kecocokan.jpg)
+
+**Lapor barang**
+
+![Form lapor barang](screenshots/lapor.jpg)
+
+**Riwayat pengguna**: status moderasi dan alasan penolakan terlihat jelas.
+
+![Riwayat laporan](screenshots/riwayat.jpg)
+
+**Dashboard moderasi petugas**
+
+![Dashboard moderasi](screenshots/admin.jpg)
+
+**Verifikasi klaim**
+
+![Verifikasi klaim](screenshots/admin-klaim.jpg)
+
+**Tampilan HP**
+
+<img src="screenshots/katalog-mobile.jpg" alt="Katalog di layar HP" width="300" />
+
+### Arsitektur
+
+```
+Browser -> nginx + React (port 80) -> Express API (:8000) -> PostgreSQL
+                                          |-> AI teks dan confidence (:8001)  TF-IDF
+                                          |-> CLIP (:8002)                    kemiripan foto
+```
+
+Lima container Docker Compose pada satu Azure VM (Ubuntu 24.04, 2 vCPU, 4 GiB RAM). Hanya port 80 dan 22 yang dibuka, port layanan internal hanya terikat ke `127.0.0.1`.
+
+### Pencocokan AI
+
+Skor gabungan = 0,6 x skor foto (CLIP) + 0,4 x skor teks. Kalibrasi threshold CLIP pada 54 benda (2.916 pasangan) menghasilkan AUC 0,984 dengan precision 0,75 dan recall 0,73. Rincian dan keterbatasan ada di [panduan](panduan.md#pencocokan-ai).
+
+### Dokumentasi teknis
+
+- [Panduan penggunaan, demo, teknologi, dan deployment](panduan.md)
+- [Kontrak API](api-contract.md)
+- [Siklus klaim](claim-lifecycle.md)
+- [ERD logis, use case, dan arsitektur implementasi](implementation-diagrams.md)
+
+Diagram gambar di bagian Perancangan SDLC adalah artefak perancangan awal. Versi terkini mengikuti diagram implementasi.
