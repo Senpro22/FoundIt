@@ -7,7 +7,25 @@ const { USERS, REPORTS, MATCHES, FOTO_SEED } = require('./seed');
 
 // Sama dengan frontend/src/konstanta.ts, supaya filter katalog menemukan data seed.
 const KATEGORI = ['Dompet & Kartu', 'Elektronik', 'Kunci', 'Tas', 'Pakaian', 'Dokumen', 'Lainnya'];
-const LOKASI = ['Perpustakaan Pusat', 'Perpustakaan Fakultas Teknik', 'Gedung Kuliah Umum', 'Kantin Fakultas Teknik', 'Masjid Kampus', 'Lainnya'];
+const LOKASI = [
+  'SGLC',
+  'ERIC',
+  'Departemen Teknik Elektro dan Teknologi Informasi',
+  'Departemen Teknik Arsitektur dan Perencanaan',
+  'Departemen Teknik Geodesi',
+  'Departemen Teknik Geologi',
+  'Departemen Teknik Kimia',
+  'Departemen Teknik Mesin dan Industri',
+  'Departemen Teknik Nuklir dan Teknik Fisika',
+  'Departemen Teknik Sipil dan Lingkungan',
+  'Perpustakaan Fakultas Teknik',
+  'Kantin Fakultas Teknik',
+  'Area Parkir Fakultas Teknik',
+  'Taman dan Area Terbuka Fakultas Teknik',
+  'Masjid Fakultas Teknik',
+  'Sekitar Tugu Fakultas Teknik',
+  'Lainnya',
+];
 
 test('setiap laporan seed valid dan fotonya ada', () => {
   const akun = new Set(USERS.map((u) => u.key));
