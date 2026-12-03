@@ -34,7 +34,17 @@ main.klaim{gap:24px}
 .kepala-status p{margin-top:4px;font-size:15px;line-height:1.4;color:var(--warna-teks-2)}
 .kode-serah{background:var(--warna-permukaan-2);border-radius:var(--radius-sedang);padding:20px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .kode-serah span{font-size:11px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--warna-teks-2)}
-.kode-serah strong{font-size:clamp(44px,8vw,72px);font-weight:700;letter-spacing:-.02em;line-height:1.04}
+.kode-serah strong {
+  font-size: clamp(16px, 3vw, 28px);
+  font-weight: 700;
+  font-family: monospace;
+  letter-spacing: 1px;
+  line-height: 1.4;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+  user-select: all;
+}
 .grup-isi.bergaris{border:1px solid var(--warna-garis)}
 .ket-tolak{font-size:13px;line-height:1.45;color:var(--warna-teks-2)}
 .kartu-status .aksi.kiri{margin-top:0}
