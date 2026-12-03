@@ -1,11 +1,12 @@
 const express = require('express');
-
+const fs = require('fs/promises');
 const router = express.Router();
 
 const Report = require('../models/report');
 const upload = require('../middleware/upload');
 const adminAuth = require('../middleware/adminAuth');
 const { auth } = require('../middleware/auth');
+const { validateReport } = require('../reportValidation');
 
 const {
   cekPerubahanStatus,
@@ -20,43 +21,92 @@ const {
   matchingAfterApproval,
 } = require('../services/approvalMatching');
 
-// POST laporan baru
+async function cleanupUploadedPhoto(file) {
+  if (!file?.path) return;
 
-router.post('/', auth, upload.single('foto'), async (req, res) => {
   try {
-    const foto_url = req.file
-      ? `/uploads/${req.file.filename}`
-      : null;
+    await fs.unlink(file.path);
+  } catch (err) {
+    if (err.code !== 'ENOENT') {
+      console.error('Cleanup uploaded photo failed:', err.message);
+    }
+  }
+}
 
-    const {
-      tipe,
-      kategori,
-      lokasi,
-      waktu_kejadian,
-      deskripsi,
-    } = req.body;
+// POST laporan baru
+router.post('/', auth, (req, res) => {
+  upload.single('foto')(req, res, async (uploadError) => {
+    if (uploadError) {
+      await cleanupUploadedPhoto(req.file);
 
-    const report = await Report.create({
-      user_id: req.user.id,
-      tipe,
-      kategori,
-      lokasi,
-      waktu_kejadian,
-      deskripsi,
-      foto_url,
-      status: 'pending',
-      alasan_tolak: null,
-    });
+      if (uploadError.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({
+          error: 'Ukuran foto maksimal 5 MB.',
+        });
+      }
+
+      return res.status(400).json({
+        error: 'Upload foto gagal. Gunakan JPG, JPEG, PNG, atau WEBP.',
+      });
+    }
+
+    let report;
+
+    try {
+      const validationError = validateReport(
+        req.body,
+        req.file
+      );
+
+      if (validationError) {
+        await cleanupUploadedPhoto(req.file);
+
+        return res.status(400).json({
+          error: validationError,
+        });
+      }
+
+      const {
+        tipe,
+        kategori,
+        lokasi,
+        lokasi_detail,
+        waktu_kejadian,
+        deskripsi,
+      } = req.body;
+
+      const foto_url = req.file
+        ? `/uploads/${req.file.filename}`
+        : null;
+
+      report = await Report.create({
+        user_id: req.user.id,
+        tipe,
+        kategori: kategori.trim(),
+        lokasi: lokasi.trim(),
+        lokasi_detail: lokasi_detail?.trim() || null,
+        waktu_kejadian,
+        deskripsi: deskripsi.trim(),
+        foto_url,
+        status: 'pending',
+        alasan_tolak: null,
+      });
+
+    } catch (err) {
+      await cleanupUploadedPhoto(req.file);
+
+      console.error(
+        'Create report failed:',
+        err.message
+      );
+
+      return res.status(500).json({
+        error: 'Laporan gagal disimpan.',
+      });
+    }
 
     return res.status(201).json(report);
-
-  } catch (err) {
-    console.error('Create report failed:', err.message);
-
-    return res.status(400).json({
-      error: 'Laporan gagal disimpan.',
-    });
-  }
+  });
 });
 
 // GET statistik — khusus admin
