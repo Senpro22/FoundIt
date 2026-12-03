@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { BASE, FotoBarang, Kerangka } from './bersama';
 import PetaHiasan from './PetaHiasan';
 import { CENTANG, CHEVRON, IKON, Ikon, JAM, PIN, TANYA } from './ikon';
-import { judulKartu, waktuRelatif, type Laporan } from './katalogLogic';
+import { judulKartu, lokasiLengkap, waktuRelatif, type Laporan } from './katalogLogic';
 
 const POS = [
   { ikon: JAM, warna: '#ff9500', label: 'Jam buka', nilai: 'Senin–Sabtu, 07.00–21.00' },
@@ -70,7 +70,7 @@ export default function Beranda() {
                       {l.tipe === 'hilang' ? '?' : <Ikon d={CENTANG} ukuran={11} tebal={3} />}
                     </span>
                     <b>{judulKartu(l, 28)}</b>
-                    <span>{l.lokasi}</span>
+                    <span>{lokasiLengkap(l)}</span>
                     <span>{waktuRelatif(l.createdAt)}</span>
                   </a>
                 </li>
