@@ -101,4 +101,3 @@ Untuk memperbarui aplikasi setelah perubahan kode: `docker compose up -d --build
 - [Kontrak API](docs/api-contract.md)
 - [Siklus klaim](docs/claim-lifecycle.md)
 - [ERD logis, use case, dan arsitektur implementasi](docs/implementation-diagrams.md)
-- [Checklist pengujian dan deployment](docs/release-checklist.md)
