@@ -8,6 +8,7 @@ import DetailLaporan from './DetailLaporan';
 import KlaimKepemilikan from './KlaimKepemilikan';
 import Masuk from './Masuk';
 import AdminKlaim from './AdminKlaim';
+import Riwayat from './Riwayat';
 import './tema.css';
 import './beranda.css';
 import './lapor.css';
@@ -32,7 +33,9 @@ const Halaman = path.startsWith('/masuk')
         ? KlaimKepemilikan
         : path.startsWith('/lapor')
           ? LaporBarang
-          : Beranda;
+          : path.startsWith('/riwayat')
+            ? Riwayat
+            : Beranda;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
