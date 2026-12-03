@@ -4,6 +4,7 @@ import { KATEGORI, LOKASI } from './konstanta';
 import { Banner, Kerangka, PesanError, pesanGagal } from './bersama';
 import { ambilSesi, bacaJson, fetchAuth, keMasuk } from './sesi';
 import { CENTANG, CHEVRON, Ikon, SERU, UNGGAH } from './ikon';
+import { ambilDraft, simpanDraft, hapusDraft } from './draftLaporan';
 
 const API = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000') + '/api/reports';
 
@@ -48,9 +49,18 @@ export default function LaporBarang() {
   const [gagal, setGagal] = useState<string | null>(null);
   const [nomorLaporan, setNomorLaporan] = useState<string | null>(null);
 
-  // Laporan wajib login (backend menolak tanpa token), jadi arahkan ke Masuk sebelum mulai mengisi.
+  const [memulihkan, setMemulihkan] = useState(true);
+  const [login] = useState(() => Boolean(ambilSesi()));
+  const draftStarted = useRef(false);
   useEffect(() => {
-    if (!ambilSesi()) keMasuk();
+    if (draftStarted.current) return;
+    draftStarted.current = true;
+    ambilDraft().then(d => {
+      if (!d) return;
+      setMode(d.tipe); setKategori(d.kategori); setLokasi(d.lokasi);
+      setLokasiDetail(d.lokasiDetail); setWaktu(d.waktu); setDeskripsi(d.deskripsi);
+      if (d.foto) { setFoto(d.foto); setFotoUrl(URL.createObjectURL(d.foto)); }
+    }).catch(() => setGagal('Draft tidak dapat dipulihkan.')).finally(() => setMemulihkan(false));
   }, []);
 
   const inputFoto = useRef<HTMLInputElement>(null);
@@ -88,6 +98,7 @@ export default function LaporBarang() {
   }
 
   function kosongkan() {
+    void hapusDraft().catch(() => {});
     lepasFoto();
     setKategori('');
     setLokasi('');
@@ -110,6 +121,16 @@ export default function LaporBarang() {
       return;
     }
 
+    setGagal(null);
+    setMengirim(true);
+    try {
+      await simpanDraft(nilai);
+    } catch {
+      setMengirim(false);
+      setGagal('Draft tidak bisa disimpan. Izinkan penyimpanan browser dan coba lagi.');
+      return;
+    }
+    if (!ambilSesi()) { keMasuk(); return; }
     const data = new FormData();
     data.append('tipe', mode);
     data.append('kategori', kategori);
@@ -124,7 +145,9 @@ export default function LaporBarang() {
     try {
       const laporan = await bacaJson<{ id: number }>(await fetchAuth(API, { method: 'POST', body: data }));
       setNomorLaporan('#FI-' + String(laporan.id).padStart(5, '0'));
+      await hapusDraft().catch(() => {});
     } catch (err) {
+      if (ambilSesi()) await hapusDraft().catch(() => {});
       setGagal(pesanGagal(err as Error));
     } finally {
       setMengirim(false);
@@ -233,7 +256,8 @@ export default function LaporBarang() {
           </p>
         </div>
 
-        <form onSubmit={kirim} className={`form-lapor${mengirim ? ' mengirim' : ''}`} noValidate>
+        {!login && <Banner judul="Kamu belum login">Isi laporan terlebih dahulu. Saat mengirim, kamu akan diminta login dan isianmu dipulihkan.</Banner>}
+        {memulihkan ? <p role="status">Memulihkan draft...</p> : <form onSubmit={kirim} className={`form-lapor${mengirim ? ' mengirim' : ''}`} noValidate>
           <div className="segmented" role="tablist" aria-label="Tipe laporan">
             {(['hilang', 'ditemukan'] as const).map((m) => (
               <button key={m} type="button" role="tab" aria-selected={mode === m} disabled={mengirim} onClick={() => setMode(m)}>
@@ -463,7 +487,7 @@ export default function LaporBarang() {
               )}
             </button>
           </div>
-        </form>
+        </form>}
       </main>
     </Kerangka>
   );
