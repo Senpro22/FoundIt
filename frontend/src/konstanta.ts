@@ -4,8 +4,8 @@ export const KATEGORI = ['Dompet & Kartu', 'Elektronik', 'Kunci', 'Tas', 'Pakaia
 // Ambang skor kecocokan (dalam persen). Angka final menunggu keputusan tim AI (FR 8);
 // cukup ubah di sini, halaman Detail ikut menyesuaikan.
 export const AMBANG_TAMPIL = 50; // di bawah ini tidak ditampilkan
-export const AMBANG_SEDANG = 60;
-export const AMBANG_TINGGI = 80; // dasar notifikasi
+export const AMBANG_SEDANG = 60; // dasar notifikasi, sama dengan HIGH_MATCH_THRESHOLD di backend
+export const AMBANG_TINGGI = 80; // batas label "tinggi"
 
 export const LOKASI = [
   'Perpustakaan Pusat',
